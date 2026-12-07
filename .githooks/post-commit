@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "${LEVIATHAN_SKIP_AUTOSYNC:-0}" = "1" ]; then
+  exit 0
+fi
+
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+if [ -z "$branch" ]; then
+  exit 0
+fi
+
+if ! git remote get-url origin >/dev/null 2>&1; then
+  exit 0
+fi
+
+echo "[leviathan-sync] Syncing $branch and tags to GitHub..."
+if ! git push --follow-tags -u origin "$branch"; then
+  echo "[leviathan-sync] Warning: auto-push to origin failed." >&2
+fi

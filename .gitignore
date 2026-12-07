@@ -1,0 +1,42 @@
+# Unified 7-day auto-pruned tool cache (< 2 GB ceiling)
+.cache/
+
+# Bundled portable runtimes (downloaded out-of-band)
+runtime/pgsql/
+runtime/python/
+
+# External permanent vault (must sit outside repo)
+leviathan-vault/
+*.vault/
+
+# Secrets and local configuration
+.env
+.env.*
+portable.toml
+*.key
+*.pem
+
+# Compiled binaries and build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+build/bin/
+dist/
+out/
+node_modules/
+.angular/
+__pycache__/
+*.pyc
+.venv/
+coverage.out
+coverage/
+.stryker-tmp/
+
+# Model weights and databases (external vault only)
+*.onnx
+*.gguf
+*.db
+*.sqlite
+*.sqlite3
+pgdata/

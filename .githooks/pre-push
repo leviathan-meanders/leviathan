@@ -1,0 +1,21 @@
+#!/usr/bin/env sh
+set -eu
+
+files="$(git ls-files)"
+if [ -z "$files" ]; then
+  exit 0
+fi
+
+path_re='([A-Za-z]:\\Users\\|OneDrive\\Documents|BEGIN [A-Z ]*PRIVATE KEY)'
+if git grep -I -E "$path_re" -- . >/dev/null 2>&1; then
+  echo "[leviathan-guard] Push blocked: local path or key found." >&2
+  exit 1
+fi
+
+terms_file="../leviathan-vault/policy/banned-terms.txt"
+if [ -f "$terms_file" ]; then
+  if git grep -I -i -F -f "$terms_file" -- . >/dev/null 2>&1; then
+    echo "[leviathan-guard] Push blocked: private term detected." >&2
+    exit 1
+  fi
+fi

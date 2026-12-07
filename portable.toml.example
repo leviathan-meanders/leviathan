@@ -1,0 +1,15 @@
+# Copy to portable.toml for local runs (gitignored).
+# Keeps user data, models, and keys outside the app folder.
+
+[paths]
+vault_dir = "../leviathan-vault"
+cache_dir = "./.cache"
+
+[cache]
+retention_days = 7
+max_megabytes = 1800
+target_megabytes = 1400
+
+[hardware]
+max_vram_megabytes = 3800
+worker_priority = "below_normal"
