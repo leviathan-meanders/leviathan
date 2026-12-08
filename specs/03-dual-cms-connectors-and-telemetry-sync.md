@@ -163,15 +163,16 @@ Traceability Prefix: `SPEC-03-*`
 
 ---
 
-## 3. 8 GB RAM Streaming, Resilience, Checkpoints & OBS Privacy
+## 3. 16 GB Host / `<= 8 GB` App Streaming, Resilience, Checkpoints & OBS Privacy
 
 ### SPEC-03-RES-001: Bounded Streaming Memory, Rate Limiter & Breaker
-1. **8 GB RAM Protection (`<= 32 MB` Sync Footprint):** Connectors stream HTTP
+1. **16 GB Host / `<= 8 GB` App Protection (`<= 32 MB` Sync Footprint):** Connectors stream HTTP
    response bodies through bounded `sync.Pool` buffers (`<= 4 MB` max response
-   frame, `B <= 100` docs/batch) and flush each batch directly to PG19 `COPY` /
+   frame, `B <= 100` docs/batch, and the binding `batch_bytes <= 32 MB` cap so
+   100 frames can never accumulate 400 MB) and flush each batch directly to PG19 `COPY` /
    `UNNEST` upserts (`0` full-corpus in-memory slice accumulation; `O(B)` RAM,
    `O(N)` time at `60,000+` documents; `0 allocs/op` steady-state URL/hash
-   normalizers verified by Go `testing.B`).
+   normalizers verified by Go `testing.B` with a 60k-scale allocation proof).
 2. **Rate Budgets & 3-State Circuit Breaker:** Per-connector token buckets
    enforce `rate_budget_rpm` across WordPress, XenForo, GSC, Bing, GA4,
    DataForSEO, and Windsor.ai, honor HTTP `429 Retry-After` headers with
@@ -193,7 +194,7 @@ Traceability Prefix: `SPEC-03-*`
    Resume replays the last page idempotently.
 2. Clicking **Pause** halts before the next page fetch and seals `PAUSED`;
    **Resume** (and automatic startup recovery) continues from the exact saved
-   `cursor_payload`; **Repair** fences stale workers (`fencing_token + 1`),
+   `cursor_payload`; **Repair** grants a new fence through `SPEC-08-HA-001` (`nextval` under a workspace lock),
    re-verifies the last `3` cursor pages idempotently, and heals partial gaps.
 3. When OBS **Streamer Privacy Mode** is active, Gin SSE, logs, and job cards
    redact workspace domains, query tokens, and endpoint URLs automatically.
@@ -229,7 +230,7 @@ Traceability Prefix: `SPEC-03-*`
 | E15 | `javascript:`/`data:` URI in CMS HTML | S, T | Allowlist; fail closed |
 | E16 | Cross-origin redirect leaks API key | I, T | Origin pin; strip headers |
 | E17 | `..`/UNC path escapes models | T, E | Slug CHECK; root containment |
-| E18 | SERP HTML rendered in WebView | S, E | Text-only; CSP; fuzz |
+| E18 | SERP HTML rendered in browser console | S, E | Text-only; CSP; fuzz |
 | E19 | Full disk mid-batch | D, T | Abort; no cursor advance |
 | E20 | PG19 drop during COPY | D | Backoff; idempotent re-upsert |
 
@@ -245,8 +246,9 @@ Traceability Prefix: `SPEC-03-*`
    `0` Critical/High/KEV CVEs.
 2. **Geometry & Zero Hardcoding:**
    `specs/03-dual-cms-connectors-and-telemetry-sync.md` is UTF-8 (no BOM),
-   `LF`-only, `<= 400` lines, and `<= 80` chars/line, with greppable
-   `SPEC-03-*` IDs and zero hardcoded URLs, taxonomies, or limits.
+   `LF`-only, with greppable `SPEC-03-*` IDs and zero hardcoded URLs,
+   taxonomies, or limits. Markdown is exempt from the non-Markdown line/width
+   caps per `AGENTS.md` Section 5.
 3. **18-Skill DPAPI Gate:** Verified `PASS` across all 6 builder skills and 12
    in-session subagent reviewers on both `pre-commit` and `pre-push`.
 4. **Chaos & Availability:** Offline chaos tests cover SIGKILL/power loss,

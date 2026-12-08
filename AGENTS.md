@@ -41,7 +41,7 @@ repository. Every agent MUST read and obey these rules without exception.
      `TSan`, `libFuzzer`, and Go `-race` (`0` findings).
    - **Test, Mutation, Benchmark & Chaos Floors:** `100%` passing tests,
      `>= 95%` line/branch coverage, `>= 95%` mutation kill rate, Google
-     Benchmark (`0 allocs/op` hot paths), `NDCG@10 >= 0.95`, WebView2 CDP E2E,
+     Benchmark (`0 allocs/op` hot paths), `NDCG@10 >= 0.95`, browser console CDP E2E,
      and Chaos Suite (`>= 99.9%` zero-crash high availability).
 
 ## 3. Simultaneous Dual-CMS, WP-Style Mods & LM Studio Model Manager
@@ -61,11 +61,15 @@ repository. Every agent MUST read and obey these rules without exception.
   after fenced lease release to reclaim SSD space (queuing background
   re-indexing automatically when embedding models change).
 
-## 4. Native Stack, Glass-Box Dashboard, 8 GB RAM & OBS/DAW Safety
+## 4. Native Browser Console Stack, <= 8 GB Job Object & OBS/DAW Safety
 
-- **Host, Bus & Workflows (`Go 1.24+`):** Native Windows `Wails` + in-memory
-  `Gin` REST/SSE + `stdio` MCP server + Embedded `NATS JetStream` (`<= 64 MB`)
-  + single-binary `Temporal` (`<= 180 MB`). Zero Python anywhere.
+- **Host, Bus & Workflows (`Go 1.24+`):** Native Windows `leviathan.exe`
+  supervising an in-memory `Gin` REST/SSE server bound to
+  `127.0.0.1:7777` (Angular 22 browser console, `0` Wails/WebView2),
+  a `stdio` MCP server, Embedded `NATS JetStream` (`<= 128 MB`), and a
+  single-binary `Temporal` (`<= 320 MB`) inside one Win32 Job Object
+  (`JOB_OBJECT_LIMIT_JOB_MEMORY = 8192 MiB`, `KILL_ON_JOB_CLOSE`,
+  `BELOW_NORMAL_PRIORITY_CLASS`). Zero Python anywhere.
 - **All-Core `C++23` + `Abseil` + `MISRA` + `CUDA` Engine (`engine_cpp/`):**
   - 100% logical cores by default (`std::jthread`, `AVX2`, `alignas(64)`)
     under Google Standards (`-fno-exceptions`, `-fno-rtti`, `absl::StatusOr`,
@@ -78,16 +82,19 @@ repository. Every agent MUST read and obey these rules without exception.
     `Qwen3-Reranker-0.6B`, `BGE-M3`, `DeBERTa-v3-NLI`, `DeBERTa-v3-SQuAD2`,
     `GLiNER-medium`, and `Qwen2.5-1.5B` GGUF.
 - **Database & Graph:** Portable `PostgreSQL 19 + Apache AGE + pgvector`
-  (`halfvec(1024)`, `shared_buffers = 256MB`, `127.0.0.1`) behind `GraphPort`.
-- **Glass-Box Dashboard & Job Control (`Angular 22`):** Zoneless Signals,
-  `OnPush`, strict TypeScript, M3 Expressive, Kraken x BBC GEL x GOV.UK,
-  ECharts, 100% beginner tooltips, full Engine Room telemetry, and universal
-  progress bars with **Pause**, **Resume**, and **Repair** + idempotent
-  auto-resume.
-- **8 GB RAM, OBS & DAW Safety:** Active app RAM `<= 1.9 GB`; sequential CUDA
-  leases `<= 3.8 GB` (`< 2 ms` slices); OBS Window Capture ready + `>= 1.5 GB`
-  VRAM & 2-thread reserve when `obs64.exe` / `FL64.exe` runs; Win32 Job Object
-  (`KILL_ON_JOB_CLOSE`, `BELOW_NORMAL_PRIORITY_CLASS`); 7-day `< 2 GB` cache.
+  (`halfvec(1024)`, `shared_buffers = 1024MB`, `work_mem = 4MB`,
+  `127.0.0.1`) behind `GraphPort`.
+- **Glass-Box Browser Console & Job Control (`Angular 22`):** Zoneless
+  Signals, `OnPush`, strict TypeScript, M3 Expressive, Kraken x BBC GEL x
+  GOV.UK, ECharts, 100% beginner tooltips, full Engine Room telemetry, and
+  universal progress bars with **Pause**, **Resume**, and **Repair** +
+  idempotent auto-resume.
+- **16 GB Host, `<= 8 GB` App Job Object, OBS & DAW Safety:** Active app
+  RAM `<= 8192 MB` hard Job Object cap (`~2.2–3.5 GB` nominal); sequential
+  CUDA leases `<= 3.8 GB` (`< 2 ms` slices); OBS Window Capture ready for
+  the browser console + `>= 1.5 GB` VRAM & 2-thread reserve when `obs64.exe`
+  / `FL64.exe` runs; Win32 Job Object (`KILL_ON_JOB_CLOSE`,
+  `BELOW_NORMAL_PRIORITY_CLASS`); 7-day `< 2 GB` cache.
 
 ## 5. Strict Geometry, Zero-Suppression & Modular Monolith Walls
 

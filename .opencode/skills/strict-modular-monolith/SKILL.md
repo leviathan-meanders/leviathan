@@ -2,7 +2,7 @@
 name: strict-modular-monolith
 description: >-
   Enforces strict modular monolith walls, one-schema-per-module PG19 +
-  Apache AGE isolation, Wails + Gin routing, embedded NATS JetStream and
+  Apache AGE isolation, browser console + Gin routing, embedded NATS JetStream and
   Temporal boundaries, stateless C++23/CUDA workers, and WP/XF parity.
 ---
 
@@ -19,7 +19,7 @@ seven strictly isolated domain modules under `modules/`:
 
 | Module | Exclusive PG19 Schema | Core Responsibility |
 | :--- | :--- | :--- |
-| `mod_shell` | `shell` | Wails + Gin bridge, MCP stdio, slot leases |
+| `mod_shell` | `shell` | browser console + Gin bridge, MCP stdio, slot leases |
 | `mod_corpus` | `corpus` | Concurrent WP + XF read-only sync, 1024-d index |
 | `mod_graph` | `graph` (+ AGE) | Knowledge Graph, Personalized PageRank |
 | `mod_discover` | `discover` | BERTopic, HDBSCAN, Contextual Bandits |
@@ -35,11 +35,11 @@ seven strictly isolated domain modules under `modules/`:
    - Concrete services, SQL repositories, Gin route handlers, NATS JetStream
      consumers, and Temporal activities stay private inside `internal/`.
    - Only `cmd/leviathan` wires modules together in a strict acyclic DAG.
-2. **Wails + In-Memory Gin Gateway (`mod_shell`):**
-   - `mod_shell` mounts the Gin router onto Wails `AssetServer` middleware
+2. **Browser Console + In-Memory Gin Gateway (`mod_shell`):**
+   - `mod_shell` serves the Gin router as the browser-console API at
      (`/api/v1/*` REST + SSE streams) and dispatches into sibling modules
      strictly through injected `ports` interfaces.
-3. **Embedded NATS JetStream (`<= 64 MB` RAM) & Temporal (`<= 180 MB` RAM):**
+3. **Embedded NATS JetStream (`<= 128 MB` RAM) & Temporal (`<= 320 MB` RAM):**
    - Modules publish only versioned `ports` event payloads onto module-owned
      JetStream subjects (`leviathan.<mod>.v1.*`); consumers never bypass
      `ports` contracts or share mutable memory.
@@ -50,7 +50,7 @@ seven strictly isolated domain modules under `modules/`:
 
 1. **One Module = One Exclusive Schema:**
    - Cross-schema `JOIN`, `FOREIGN KEY`, `VIEW`, and raw reads of another
-     module's tables are forbidden (`shared_buffers = 256MB` for 8 GB PCs).
+     module's tables are forbidden (`shared_buffers = 1024MB` for 16 GB hosts).
    - Only `mod_graph` executes `ag_catalog.cypher(...)` behind `GraphPort`.
 
 ## 4. Simultaneous WordPress & XenForo Multi-Connector Rules

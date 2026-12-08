@@ -54,27 +54,31 @@ Leviathan partitions backend domain logic into seven bounded Go modules under
 `engine_cpp/` (`leviathan-engine.exe`) is a 100% stateless native compute
 worker. It MUST NEVER link `libpq` or any SQL driver, open `pgdata/` files,
 or hold unpersisted domain state; all persistence flows through Go module
-repositories over flat binary IPC / NATS frames (`<= 480 MB` host arena).
+repositories over flat binary IPC / NATS frames (`<= 2048 MB` host arena).
 
 ---
 
-## 2. Portable PG19 Runtime, 8 GB RAM Tuning & Migration Safety
+## 2. Portable PG19 Runtime, 16 GB Host / `<= 8 GB` App Tuning & Migration Safety
 
-### SPEC-02-PG19-001: Loopback Isolation, SCRAM Auth & 8 GB RAM Profile
+### SPEC-02-PG19-001: Loopback Isolation, SCRAM Auth & `<= 1536 MB` App Profile
 Portable PostgreSQL 19 starts on demand via `pg_ctl` bound to `127.0.0.1`
 loopback inside the Win32 Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
 `BELOW_NORMAL_PRIORITY_CLASS`) with DPAPI-protected `scram-sha-256` per-role
-credentials and registry-configurable defaults tuned for `<= 380 MB` resident
-RAM on 8 GB Windows 11 machines:
+credentials and registry-configurable defaults tuned for `<= 1536 MB` resident
+RAM on 16 GB Windows 11 hosts:
 - `listen_addresses = '127.0.0.1'`, `ssl = off` (local loopback IPC only)
-- `shared_buffers = 256MB`, `work_mem = 16MB`, `maintenance_work_mem = 64MB`
-- `wal_buffers = 8MB`, `effective_cache_size = 1536MB`, `max_connections = 32`
+- `shared_buffers = 1024MB`, `work_mem = 4MB`, `maintenance_work_mem = 64MB`
+- `wal_buffers = 16MB`, `effective_cache_size = 4096MB`, `max_connections = 16`
 - `max_worker_processes = 4`, `max_parallel_workers = 2`
+- `max_parallel_maintenance_workers = 1`
 - `default_toast_compression = 'lz4'` (PG19 native low-CPU compression)
 - `lock_timeout = '2s'`, `statement_timeout = '30s'`,
   `idle_in_transaction_session_timeout = '10s'`
-  The composed `<= 1900 MB` cap is proven in `SPEC-01-BUDGET-001`; PG19's
-  `<= 380 MB` working set is measured at 60k docs with OBS/DAW headroom.
+  Worst-case bound: `1024 + 16 + 64 + (16 × 4) + (2 × 4) + (1 × 64) = 1240 MB`,
+  leaving `296 MB` for PG19 overhead inside the `<= 1536 MB` cap; a 60k-doc
+  soak test asserts RSS stays below the cap at `max_connections = 16` and
+  during HNSW build. The composed `<= 8192 MB` Job Object cap is proven in
+  `SPEC-01-BUDGET-001` with `>= 8 GiB` host RAM and OBS/DAW headroom.
 
 ### SPEC-02-PG19-002: Database-Enforced Per-Schema Role Isolation
 During bootstrap, `REVOKE ALL ON DATABASE leviathan FROM PUBLIC` and
@@ -103,7 +107,7 @@ PostgreSQL permission engine as well as static AST gates.
 ### SPEC-02-SCH-001: `shell` Schema (Jobs, Leases, Models, Mods & Audit)
 All `shell.*` tables enforce `TIMESTAMPTZ`, `NOT NULL`, and `CHECK` rules:
 - `shell.workspaces`: `workspace_id UUID PK`, `slug TEXT UNIQUE`,
-  `display_name TEXT`, `config_descriptor JSONB`, `row_version BIGINT`,
+  `display_name TEXT`, `config_descriptor JSONB`, `row_version BIGINT NOT NULL DEFAULT 0`,
   `created_at TIMESTAMPTZ`, `updated_at TIMESTAMPTZ`.
 - `shell.connector_profiles`: `connector_id UUID PK`, `workspace_id UUID`,
   `kind TEXT` (data-driven registry key: `wp_rest_v2`, `xf_rest_v2`, `gsc`,
@@ -111,18 +115,26 @@ All `shell.*` tables enforce `TIMESTAMPTZ`, `NOT NULL`, and `CHECK` rules:
   `dpapi_secret_ref TEXT` (`0` plaintext tokens in SQL), `enabled BOOLEAN`,
   `rate_budget_rpm INT`.
 - `shell.jobs` & `shell.job_checkpoints`: `job_id UUID PK`,
-  `workspace_id UUID`, `job_kind TEXT`, `state TEXT CHECK (state IN
-  ('QUEUED', 'RUNNING', 'PAUSED', 'CHECKPOINTED', 'REPAIRING', 'COMPLETED',
-  'FAILED'))`, `items_done BIGINT CHECK (items_done >= 0)`,
-  `items_total BIGINT CHECK (items_total >= items_done)`,
+  `workspace_id UUID`, `job_kind TEXT`, `state TEXT NOT NULL DEFAULT 'QUEUED'
+  CHECK (state IN ('QUEUED', 'RUNNING', 'PAUSED', 'CHECKPOINTED', 'STUCK',
+  'REPAIRING', 'COMPLETED', 'FAILED'))`, `items_done BIGINT NOT NULL DEFAULT 0 CHECK (items_done >= 0)`,
+  `items_total BIGINT NOT NULL DEFAULT 0 CHECK (items_total >= items_done)`,
   `phase_label TEXT`, `eta_seconds INT`, `cursor_payload JSONB`,
-  `remaining_digest CHAR(64)`, `repair_hint_en TEXT`,
-  `idempotency_key TEXT UNIQUE`,
+  `remaining_digest CHAR(64)`, `repair_hint_en TEXT`, `stuck_reason TEXT`,
+  `pause_requested BOOLEAN NOT NULL DEFAULT FALSE`,
+  `idempotency_key TEXT NOT NULL UNIQUE`,
   `sync_epoch BIGINT NOT NULL CHECK (sync_epoch > 0)`,
-  `fencing_token BIGINT CHECK (fencing_token > 0)`,
-  `heartbeat_at TIMESTAMPTZ`, `row_version BIGINT`.
+  `fencing_token BIGINT NOT NULL DEFAULT nextval('shell.job_fence_seq') CHECK (fencing_token > 0)`,
+  `heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()`,
+  `started_at TIMESTAMPTZ`, `row_version BIGINT NOT NULL DEFAULT 0`,
+  `checkpoint_hmac CHAR(64) NOT NULL CHECK (checkpoint_hmac ~ '^[0-9a-f]{64}$')`
+  (additive `SPEC-08` extension; HMAC over the canonical checkpoint payload and
+  job lineage; a `shell.jobs` CHECK requires a non-null HMAC whenever
+  `state IN ('RUNNING','PAUSED','CHECKPOINTED','REPAIRING')`).
 - `shell.slot_leases`: `slot_key TEXT PK`, `holder_actor TEXT`,
-  `fencing_token BIGINT`, `expires_at TIMESTAMPTZ` (prevents GUI/MCP races).
+  `fencing_token BIGINT NOT NULL DEFAULT 1 CHECK (fencing_token > 0)`,
+  `expires_at TIMESTAMPTZ NOT NULL`, `created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()`
+  (prevents GUI/MCP races).
 - `shell.model_registry` & `shell.model_leases`: `model_id UUID PK`,
   `slot_key TEXT` (`embedding`, `reranker`, `sparse_colbert`, `nli`,
   `extractive_qa`, `entity_ner`, `causal_lm`), `format TEXT CHECK (format IN
@@ -131,18 +143,27 @@ All `shell.*` tables enforce `TIMESTAMPTZ`, `NOT NULL`, and `CHECK` rules:
   vault_rel_path !~ '(^|/)\.\.(/|$)')`, `sha256_digest CHAR(64)`,
   `vector_dims INT CHECK (vector_dims BETWEEN 64 AND 4000)`,
   `disk_bytes BIGINT`, `is_active BOOLEAN`,
-  `active_leases INT CHECK (active_leases >= 0)`, `fencing_token BIGINT`
+  `active_leases INT NOT NULL DEFAULT 0 CHECK (active_leases >= 0)`,
+  `fencing_token BIGINT NOT NULL DEFAULT 1 CHECK (fencing_token > 0)`
   (gates safe LM Studio-style on-disk model deletion).
 - `shell.mod_registry`: `mod_id TEXT PK`, `manifest_json JSONB`,
-  `manifest_sha256 CHAR(64)`, `capabilities TEXT[]`, `fault_count INT`,
-  `breaker_open BOOLEAN`, `prev_snapshot_json JSONB` (1-click rollback).
-- `shell.audit_events`: `seq_id BIGSERIAL PK`, `actor TEXT`,
-  `action_kind TEXT`, `target_ref TEXT`, `before_sha256 CHAR(64)`,
-  `after_sha256 CHAR(64)`, `prev_event_sha256 CHAR(64) NOT NULL UNIQUE`,
-  `event_sha256 CHAR(64) UNIQUE`, `created_at TIMESTAMPTZ`; genesis is
+  `manifest_sha256 CHAR(64)`, `capabilities TEXT[]`,
+  `fault_count INT NOT NULL DEFAULT 0 CHECK (fault_count >= 0)`,
+  `breaker_open BOOLEAN NOT NULL DEFAULT FALSE`, `prev_snapshot_json JSONB`
+  (1-click rollback).
+- `shell.audit_events`: `seq_id BIGSERIAL PK`, `actor TEXT NOT NULL`,
+  `action_kind TEXT NOT NULL`, `target_ref TEXT NOT NULL`,
+  `before_sha256 CHAR(64) NOT NULL CHECK (before_sha256 ~ '^[0-9a-f]{64}$')`,
+  `after_sha256 CHAR(64) NOT NULL CHECK (after_sha256 ~ '^[0-9a-f]{64}$')`,
+  `reason TEXT NOT NULL`,
+  `prev_event_sha256 CHAR(64) NOT NULL UNIQUE`,
+  `event_sha256 CHAR(64) NOT NULL UNIQUE CHECK (event_sha256 ~ '^[0-9a-f]{64}$')`,
+  `created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()`; genesis is
   `prev_event_sha256 = repeat('0', 64)`, appends serialize on
-  `pg_advisory_xact_lock(hashtext('shell.audit_events'))`, and
-  `REVOKE UPDATE, DELETE` enforces append-only forward `seq_id` checks.
+  `pg_advisory_xact_lock(hashtext('shell.audit_events'))`,
+  `REVOKE UPDATE, DELETE` enforces append-only forward `seq_id` checks, and
+  `event_sha256` is computed over canonical
+  `(actor, action_kind, target_ref, before_sha256, after_sha256, reason, prev_event_sha256, created_at)`.
 
 ### SPEC-02-SCH-002: `corpus` Schema (Dual-CMS & Shadow Vector Generations)
 1. `corpus.documents`: `doc_id UUID PK`, `workspace_id UUID`,
@@ -351,7 +372,7 @@ All `shell.*` tables enforce `TIMESTAMPTZ`, `NOT NULL`, and `CHECK` rules:
    reads/writes via `UNNEST($1::uuid[])` or `COPY` (`0` `N+1` query loops).
 2. Multi-row updates sort target keys ascending before acquiring row locks
    to prevent AB-BA deadlocks; queue claims use `FOR UPDATE SKIP LOCKED`;
-   state mutations enforce `WHERE fencing_token <= $2 AND row_version = $3`
+   state mutations enforce `WHERE fencing_token = $2 AND row_version = $3`
    (`0` stale-worker overwrites). Telemetry upserts also enforce
    `EXCLUDED.precedence_rank <= t.precedence_rank` and
    `EXCLUDED.sync_epoch >= t.sync_epoch` and
@@ -394,7 +415,8 @@ All `shell.*` tables enforce `TIMESTAMPTZ`, `NOT NULL`, and `CHECK` rules:
    Critical/High/KEV CVEs).
 2. **Geometry & Zero Hardcoding:** This specification file
    (`specs/02-modular-monolith-and-pg19-age-schemas.md`) is UTF-8 (no BOM),
-   `LF`-only, `<= 400` lines, and `<= 80` chars/line, with zero hardcoded
-   rules/models and 100% schema isolation across all 7 modules.
+   `LF`-only, with zero hardcoded rules/models and 100% schema isolation.
+   Markdown is exempt from the non-Markdown line/width caps per `AGENTS.md`
+   Section 5.
 3. **18-Skill DPAPI Gate:** Passes all 6 builder skills and all 12 in-session
    subagent audits with DPAPI-verified `pre-commit` and `pre-push` receipts.

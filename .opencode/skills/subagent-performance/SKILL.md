@@ -1,7 +1,7 @@
 ---
 name: subagent-performance
 description: >-
-  Independent read-only subagent auditing 8 GB system RAM caps, all-core
+  Independent read-only subagent auditing 16 GB host / `<= 8 GB` app RAM caps, all-core
   low-latency SIMD/CUDA execution, Google Benchmark coverage, and OBS Studio +
   DAW (FL Studio) coexistence in Leviathan.
 ---
@@ -22,10 +22,10 @@ description: >-
 
 Block the commit (`"verdict": "BLOCK"`) if ANY condition fails:
 
-1. **8 GB System RAM Profile (`<= 1.9 GB` Total Active App RAM):**
-   - Enforce hard component budgets: Go/Wails/Gin (`<= 420 MB`), embedded NATS
-     JetStream (`<= 64 MB`), headless Temporal (`<= 180 MB`), PG19
-     `shared_buffers` (`<= 256 MB`), and C++23 host arena (`<= 480 MB` using
+1. **16 GB Host / `<= 8 GB` App Profile (`<= 8192 MB` Total Active App RAM):**
+   - Enforce hard component budgets: Go/Gin (`<= 640 MB`), embedded NATS
+     JetStream (`<= 128 MB`), headless Temporal (`<= 320 MB`), PG19
+     `shared_buffers` (`<= 1024 MB`), and C++23 host arena (`<= 2048 MB` using
      read-only `mmap` weights, `0` hot-path heap allocations after startup).
 2. **All-Core Ultra-Low-Latency & Google Benchmark Gates:**
    - Default Go (`GOMAXPROCS`) and C++23 (`std::jthread` pool) to 100% of

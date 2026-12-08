@@ -32,14 +32,14 @@ to any code commit:
 - `specs/06-knowledge-graph-clustering-and-bandits.md`
 - `specs/07-autonomous-learning-xgboost-tpe-and-nsga2.md`
 - `specs/08-temporal-nats-ha-checkpointing-and-chaos.md`
-- `specs/09-wails-gin-mcp-and-hook-mod-api.md`
+- `specs/09-browser-console-gin-mcp-and-hook-mod-api.md`
 - `specs/10-angular22-glassbox-ui-obs-and-job-center.md`
 - `specs/11-enterprise-verification-infer-jittest-and-gates.md`
 
 ### SPEC-00-SDLC-003: Definition of Ready (DoR)
 No specification or implementation unit is ready unless it defines:
 1. Greppable `SPEC-XX-*` requirement IDs with zero ambiguous prose.
-2. Explicit 8 GB system RAM (`<= 1.9 GB` active app RAM) and 6 GB GPU VRAM
+2. Explicit 16 GB host RAM (`<= 8192 MB` app Job Object, `~2.2–3.5 GB` nominal) and 6 GB GPU VRAM
    (`<= 3.8 GB` sequential lease, `< 2 ms` kernel slices, `>= 1.5 GB` OBS
    `obs64.exe` and 2-thread DAW `FL64.exe` reserve) resource bounds.
 3. Worst-case time and space complexity at `60,000+` concurrent read-only
@@ -57,7 +57,7 @@ Every commit, push, and release hard-blocks unless all gates pass:
    execution, Clang `ASan`/`UBSan`/`TSan`/`libFuzzer`, and Go `-race`.
 4. **Quality & HA Floors:** `100%` passing tests, `>= 95%` line/branch
    coverage, `>= 95%` mutation kill rate, Google Benchmark (`0 allocs/op` hot
-   paths), `NDCG@10 >= 0.95`, WebView2 CDP E2E, and Chaos Suite (`>= 99.9%`
+   paths), `NDCG@10 >= 0.95`, browser console CDP E2E, and Chaos Suite (`>= 99.9%`
    zero-crash availability).
 
 ### SPEC-00-SDLC-005: Targeted OpenEvolve Hot-Path Kernel Policy
@@ -101,7 +101,7 @@ auditors if ANY dependency or model exhibits:
 2. Permit only `TLS 1.3`, `AES-256-GCM`, `ChaCha20-Poly1305`, `HMAC-SHA256`,
    `SHA-256`, and `Ed25519`. Forbid `MD5`, `SHA-1`, `RC4`, and `ECB` modes.
 3. Bind portable PG19, headless Temporal, Embedded NATS JetStream, and Gin
-   strictly to `127.0.0.1` loopback or in-memory Wails pipes (`0` `0.0.0.0`).
+   strictly to `127.0.0.1` loopback (`0` `0.0.0.0`).
 
 ### SPEC-00-SBOM-004: OWASP LLM/MCP Top 10 (2026) & SLSA Level 3 Provenance
 1. Enforce capability-scoped least privilege (`LLM03:2026`) on every MCP tool,
@@ -167,7 +167,7 @@ monotonic `fencing_token`, writes a tamper-evident audit record (`actor`,
 All neural stages resolve dynamically through `../leviathan-vault/models/`
 (`registry.json`) across seven pluggable slots (`embedding`, `reranker`,
 `sparse_colbert`, `nli`, `extractive_qa`, `entity_ner`, `causal_lm`)—never
-hardcoded model paths—within the `<= 480 MB` C++23 `mmap` arena and `<= 3.8 GB`
+hardcoded model paths—within the `<= 2048 MB` C++23 `mmap` arena and `<= 3.8 GB`
 sequential CUDA VRAM lease budget.
 
 ### SPEC-00-MODMGR-002: Safe Formats, SHA-256 Check & Checkpointed Downloads
@@ -216,10 +216,11 @@ search only after offline benchmark verification (`NDCG@10 >= 0.95`).
 
 ### SPEC-00-DOD-001: Charter Verification Criteria
 1. `specs/00-enterprise-sdlc-sbom-and-extensibility-charter.md` passes UTF-8
-   no-BOM, `LF`-only, `<= 400` lines, and `<= 80` chars/line verification.
+   no-BOM and `LF`-only verification; Markdown is exempt from the non-Markdown
+   line/width caps per `AGENTS.md` Section 5.
 2. Every section defines traceable `SPEC-00-*` IDs covering SDLC, CycloneDX
    v1.7 SBOM/ML-BOM/CBOM, zero-hardcoding WP-style hooks/mods, Glass-Box UI +
-   Pause/Resume/Repair jobs, LM Studio-style model swap + disk delete, 8 GB
+   Pause/Resume/Repair jobs, LM Studio-style model swap + disk delete, 16 GB host / `<= 8 GB` app
    RAM / OBS / DAW budgets, and the STRIDE edge-case matrix.
 3. All 6 builder skills and 12 in-session subagent reviewers (including
    `subagent-spec-review` and `subagent-security-review`) seal a valid Windows

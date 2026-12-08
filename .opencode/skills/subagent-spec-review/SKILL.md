@@ -29,8 +29,8 @@ Block the commit (`"verdict": "BLOCK"`) if ANY condition fails:
    - Require unique, greppable requirement IDs (`SPEC-XX-*`) on every rule.
 2. **Adversarial Research & Hardware Feasibility Challenge:**
    - Challenge vague prose, hand-waved math, or unverified library claims.
-   - Every spec must prove exact RAM/VRAM budgets (`<= 1.9 GB` app RAM on
-     8 GB PCs; `<= 3.8 GB` CUDA VRAM with OBS/DAW reserves) and algorithmic
+   - Every spec must prove exact RAM/VRAM budgets (`<= 8192 MB` app RAM on
+     16 GB hosts; `<= 3.8 GB` CUDA VRAM with OBS/DAW reserves) and algorithmic
      complexity at 60k+ simultaneous WordPress + XenForo document scale.
 3. **Embedded Edge-Case, Failure-Mode & STRIDE Threat Matrix:**
    - Every spec MUST include an explicit table covering boundary edge cases

@@ -25,7 +25,7 @@ Block the commit (`"verdict": "BLOCK"`) if ANY resilience guarantee is missing:
    - No job failure, faulty user/agent mod hook, model hot-swap, malformed CMS
      payload, transient DB/NATS drop, or CUDA OOM may crash `leviathan.exe`
      or freeze the Angular 22 UI.
-   - Enforce fault-containment boundaries on Gin handlers, Wails RPCs, MCP
+   - Enforce fault-containment boundaries on Gin handlers, browser-console RPCs, MCP
      tools, Mod/Hook callbacks, and Temporal activities; propagate C++23
      errors via `absl::StatusOr<T>` (`0` `abort()`/`terminate()`).
    - Require bounded timeouts, circuit breakers, and jittered backoff on

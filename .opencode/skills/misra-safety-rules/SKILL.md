@@ -47,7 +47,7 @@ C++23, CUDA, or native interop code in Leviathan.
    - Replace raw C arrays (`T arr[N]`) and pointer arithmetic with
      `std::array<T, N>` and bounds-validated `std::span<T>`.
 2. **No Dynamic Heap Allocation After Arena Initialization:**
-   - Preallocate fixed host arenas (`<= 480 MB` budget on 8 GB RAM machines)
+   - Preallocate fixed host arenas (`<= 2048 MB` budget on 16 GB host / `<= 8 GB` app machines)
      and GPU buffers at stage startup; hot-path checks, scoring, and kernel
      dispatches must perform `0` dynamic heap allocations.
 3. **Mandatory Return Checking:**

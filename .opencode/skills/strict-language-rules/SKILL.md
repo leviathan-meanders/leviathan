@@ -32,7 +32,7 @@ specification, configuration, test, migration, or source file in Leviathan.
    - Never hardcode personal usernames, private domains, machine paths, or
      live credentials in code, tests, fixtures, or comments.
 
-## 2. Go 1.24+ Rules (Wails + Gin + Embedded NATS + Temporal + MCP)
+## 2. Go 1.24+ Rules (Browser Console + Gin + Embedded NATS + Temporal + MCP)
 
 1. **Context, Cancellation & All-Core Concurrency:**
    - Accept `ctx context.Context` first on all I/O, SQL, Gin, NATS, Temporal,
@@ -63,7 +63,7 @@ specification, configuration, test, migration, or source file in Leviathan.
    - Compile with `-std=c++23 -fno-exceptions -fno-rtti -Wall -Wextra
      -Wconversion -Wsign-conversion -Wshadow -Wthread-safety -Werror`.
    - Use `<cstdint>` fixed-width integers, `absl::StatusOr<T>`, `absl::Mutex`
-     `ABSL_GUARDED_BY` annotations, `absl::Span`, and RAII arenas (`<= 480 MB`
+     `ABSL_GUARDED_BY` annotations, `absl::Span`, and RAII arenas (`<= 2048 MB`
      host cap; `<= 3800 MB` CUDA VRAM cap with dynamic OBS `1500 MB` reserve).
 2. **Sanitizer, Fuzzer, Meta Infer & Meta JiTTest Readiness:**
    - Keep `engine_cpp/` core translation units OS-portable (isolating Win32

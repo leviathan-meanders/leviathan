@@ -42,7 +42,7 @@ Block the commit (`"verdict": "BLOCK"`) if ANY regression risk exists:
 4. **Simultaneous WordPress + XenForo & API Continuity:**
    - Preserve concurrent read-only WP + XF sync, equal taxonomy ranking, dual
      WP Gutenberg/HTML + XF BBCode (`[nosnippet]`) exports, deterministic
-     `LEVIATHAN_OFFLINE_TEST=1` replays, and versioned Gin/Wails/MCP schemas.
+     `LEVIATHAN_OFFLINE_TEST=1` replays, and versioned Gin/browser-console/MCP schemas.
 
 ## 3. Required JSON Verdict Output (Stdout Only)
 

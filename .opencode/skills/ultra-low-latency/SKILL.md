@@ -2,14 +2,14 @@
 name: ultra-low-latency
 description: >-
   Enforces cache-aligned lock-free data structures, zero-copy arenas, AVX2
-  SIMD, pinned sub-2ms async CUDA streams, 8 GB RAM bounds, and live OBS
+  SIMD, pinned sub-2ms async CUDA streams, 16 GB host / `<= 8 GB` app bounds, and live OBS
   Studio + DAW (FL Studio) capture and frame-pacing coexistence.
 ---
 
 # Skill: Ultra-Low-Latency & OBS / DAW Coexistence
 
 Load and apply this skill across all Go, Gin, NATS JetStream, C++23, CUDA,
-and Wails desktop window specifications and implementations.
+and browser-console window specifications and implementations.
 
 ## 1. CPU Cache, Memory & Zero-GC Latency Rules
 
@@ -22,7 +22,7 @@ and Wails desktop window specifications and implementations.
 2. **Zero-Copy Arenas & Zero-GC Pressure:**
    - Memory-map (`mmap` / `CreateFileMappingW`) quantized model weights
      read-only instead of copying gigabytes into heap RAM, keeping total
-     active application RAM `<= 1.9 GB` on 8 GB Windows machines.
+     active application RAM `<= 8192 MB` on 16 GB host / `<= 8 GB` app Windows machines.
    - Use preallocated thread-local bump arenas in C++23 and value structs /
      `sync.Pool` byte buffers in Go/Gin/NATS to eliminate GC stop-the-world
      spikes.
@@ -43,7 +43,7 @@ and Wails desktop window specifications and implementations.
 ## 3. OBS Studio (`obs64.exe`) & DAW (`FL64.exe`) Coexistence
 
 1. **OBS Window Capture Discovery & Streamer Safety:**
-   - Configure Wails main window with `ContentProtectionEnabled: false`, a
+   - Configure the browser console window with `ContentProtectionEnabled: false`, a
      stable window title (`"Leviathan"`), and standard DWM hardware
      composition so OBS Studio **Window Capture** (`Windows Graphics Capture`
      and `BitBlt`) discovers and captures Leviathan immediately with zero

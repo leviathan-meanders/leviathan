@@ -6,18 +6,18 @@ server mode. No installer, no background service, no sign-up.
 
 ## What it is
 
-A strict modular monolith built for 8 GB RAM machines:
+A strict modular monolith built for 16 GB hosts with a `<= 8 GB` app Job Object:
 
-- **Desktop, API & MCP Host:** native Windows `Go 1.24+`
-  (`Wails` + Edge WebView2, in-memory **Gin** HTTP/SSE router,
-  headless `stdio` MCP server). Zero Python anywhere.
+- **Browser Console, API & MCP Host:** native Windows `Go 1.24+`
+  (Angular 22 browser console at `127.0.0.1:7777`, in-memory **Gin** HTTP/SSE
+  router, headless `stdio` MCP server; `0` Wails/WebView2). Zero Python anywhere.
 - **Native Compute Engine:** multicore `C++23` + `CUDA`
   (`engine_cpp/`) — 12-family SEO/patent checks, snippet parsers,
   HDBSCAN/BERTopic, bandits, native TPE tuning, NSGA-II, plus
   custom kernels (1024-d ColBERTv2 MaxSim, CSR PageRank,
   Residual MLP). All CPU cores by default, async CUDA streams.
 - **Messaging & Workflows:** embedded **NATS JetStream**
-  (`<= 64 MB` RAM) for module events and GPU work queues;
+  (`<= 128 MB` RAM) for module events and GPU work queues;
   demand-started single-binary **Temporal** for durable sagas.
 - **Dashboard:** `Angular 22` (zoneless Signals, `OnPush`,
   strict TypeScript), Material 3 Expressive,
@@ -25,7 +25,7 @@ A strict modular monolith built for 8 GB RAM machines:
   plain-English tooltips on 100% of controls.
 - **Database & Knowledge Graph:** demand-started portable
   `PostgreSQL 19 + Apache AGE + pgvector` (`halfvec(1024)`),
-  tuned for 8 GB RAM (`shared_buffers = 256MB`).
+  tuned for 16 GB hosts / `<= 8 GB` app (`shared_buffers = 1024MB`).
 
 ## Connectors & Outputs
 

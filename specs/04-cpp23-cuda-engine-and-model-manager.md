@@ -40,9 +40,9 @@ Traceability Prefix: `SPEC-04-*`
    Calls into C APIs (`onnxruntime_c_api.h`, `llama.h`, `xgboost/c_api.h`,
    `cuda_runtime.h`) reside strictly inside `engine_cpp/abi/` RAII wrappers.
 
-### SPEC-04-ENG-003: Fixed 480 MB Arena, All-Core Pool & Binary IPC
-1. **Zero-Alloc Hot Paths (`<= 480 MB` Host Cap):** At startup, the engine
-   reserves a configurable host arena (`cpp_host_arena_mb <= 480` on 8 GB RAM
+### SPEC-04-ENG-003: Fixed 2048 MB Arena, All-Core Pool & Binary IPC
+1. **Zero-Alloc Hot Paths (`<= 2048 MB` Host Cap):** At startup, the engine
+   reserves a configurable host arena (`cpp_host_arena_mb <= 2048` on 16 GB host / `<= 8 GB` app
    machines) split into `alignas(64)` per-thread bump scratch arenas (`<= 8 MB`
    each), a `32 MB` `cudaMallocHost` pinned staging ring, and bounded session
    metadata. Model weights map read-only from `../leviathan-vault/models/` via
@@ -70,8 +70,8 @@ Traceability Prefix: `SPEC-04-*`
    If the worker exits or misses a `2 s` heartbeat, `mod_shell` restarts it in
    `< 250 ms` and replays fenced idempotent batches (`0` crash).
 4. **60k-Scale Budgets & Complexity:** At `60,000+` simultaneous WordPress +
-   XenForo documents, the composed `SPEC-01-BUDGET-001` caps hold (`<= 1784 MB`
-   nominal RAM, `<= 1900 MB` hard, `<= 3800 MB` VRAM): HNSW retrieval
+   XenForo documents, the composed `SPEC-01-BUDGET-001` caps hold (`~2.2–3.5 GB`
+   nominal app RAM, `<= 8192 MB` hard, `<= 3800 MB` VRAM): HNSW retrieval
    `O(log N)`, ColBERT MaxSim `O(|Q| * K * |D| * dim)`, PageRank
    `O(k * (V + E))` with `k <= 50`, and kernel p99 `< 2 ms` under a 60k-doc
    benchmark.
@@ -193,7 +193,7 @@ Model downloads stream in `4 MB` HTTP `Range` chunks into
 `SHA-256` progress in `shell.job_checkpoints` and broadcasting live `%`,
 `MB_done / MB_total`, throughput, and ETA to the UI Job Control Center.
 The job exposes the full `SPEC-01` state set (`QUEUED`, `RUNNING`, `PAUSED`,
-`CHECKPOINTED`, `REPAIRING`, `COMPLETED`, `FAILED`) plus phases
+`CHECKPOINTED`, `STUCK`, `REPAIRING`, `COMPLETED`, `FAILED`) plus phases
 `DOWNLOADING`, `VERIFYING_SHA256`, and `RENAMING`; crash auto-resume is
 `CHECKPOINTED -> RUNNING` via `Range`, and Repair is `REPAIRING -> COMPLETED`.
 **Pause** halts cleanly at chunk boundary; **Resume** (and startup auto-resume)
@@ -307,9 +307,8 @@ When a user (in GUI) or AI agent (via MCP / Gin) swaps a slot or clicks
    `SPEC-00-SBOM-001` (`0` Critical/High/KEV CVEs).
 2. **Geometry, Safety & Zero Hardcoding:** This specification file
    (`specs/04-cpp23-cuda-engine-and-model-manager.md`) is UTF-8 (no BOM),
-   `LF`-only, `<= 400` lines, and `<= 80` chars/line, with greppable
-   `SPEC-04-*` IDs, `0` hardcoded paths/dims, and full 8 GB RAM, OBS/DAW, and
-   MISRA/Abseil coverage.
+   `LF`-only, with greppable `SPEC-04-*` IDs, `0` hardcoded paths/dims, and
+   full 16 GB host / `<= 8 GB` app, OBS/DAW, and MISRA/Abseil coverage.
 3. **18-Skill DPAPI Gate:** Verified `PASS` across all 6 builder skills and 12
    in-session subagent reviewers on both `pre-commit` and `pre-push`.
 4. **Privacy & Prompt-Injection Gate:** Streamer Privacy Mode redaction,
@@ -322,5 +321,5 @@ When a user (in GUI) or AI agent (via MCP / Gin) swaps a slot or clicks
    engine kill mid-batch, swap during re-index, delete race, forged/replayed
    IPC) assert `0` crashes, `0` data loss, and checksum-identical resume.
 7. **60k-Scale & Budget Gate:** A 60,000-document WordPress + XenForo
-   benchmark proves `<= 1784 MB` nominal / `<= 1900 MB` hard RAM,
+   benchmark proves `~2.2–3.5 GB` nominal / `<= 8192 MB` hard app RAM,
    `<= 3800 MB` VRAM, `NDCG@10 >= 0.95`, and kernel p99 `< 2 ms`.

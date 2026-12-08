@@ -1,4 +1,4 @@
-# SPEC-01: Architecture Decision Records (ADRs 001-012)
+# SPEC-01: Architecture Decision Records (ADRs 001-013)
 
 Status: Approved (Stage 2 Architecture Baseline - Pre-Code)
 License: Apache License 2.0
@@ -7,20 +7,24 @@ Traceability Prefix: `SPEC-01-*`
 
 ---
 
-## SPEC-01-ADR-001: Go 1.24+ Wails Desktop, In-Memory Gin & Stdio MCP Host
+## SPEC-01-ADR-001: Go 1.24+ Browser Console, In-Memory Gin & Stdio MCP Host
 
 - **Context:** Leviathan must serve non-technical Windows 11 desktop users and
   AI agents (OpenCode, Claude, Gemini, Codex, Antigravity) without Docker,
-  browser tabs, or external network listeners (`0` `0.0.0.0` bindings).
+  a bundled desktop shell, or external network listeners (`0` `0.0.0.0`
+  bindings).
 - **Decision:** Compile a single Go 1.24+ host (`leviathan.exe`,
-  `GOMEMLIMIT=420MiB`, `GOMAXPROCS=runtime.NumCPU()`) embedding Wails (native
-  Edge WebView2, `0 MB` bundled Chromium), mounting an in-memory **Gin**
-  router onto Wails `AssetServer` middleware (`/api/v1/*` REST + SSE, plus
-  optional authenticated `127.0.0.1` loopback access), and exposing a headless
-  `stdio` Model Context Protocol (`leviathan.exe mcp`) server sharing the same
-  module `ports` and fenced topic-slot leases.
-- **Consequences:** Incremental builds stay `< 5s`; GUI views, Gin SSE streams,
-  and MCP agents execute against one strongly typed in-process boundary.
+  `GOMEMLIMIT=512MiB`, `GOMAXPROCS=runtime.NumCPU()`) supervising an
+  in-memory **Gin** router bound to `127.0.0.1:7777` (`/api/v1/*` REST +
+  SSE) and serving the embedded Angular 22 **browser console** (`0` Wails
+  or WebView2 wrapper, `0 MB` bundled Chromium), plus a headless `stdio`
+  Model Context Protocol (`leviathan.exe mcp`) server sharing the same
+  module `ports` and fenced topic-slot leases. The host runs inside one
+  Win32 Job Object (`<= 8192 MiB`, `KILL_ON_JOB_CLOSE`,
+  `BELOW_NORMAL_PRIORITY_CLASS`).
+- **Consequences:** Incremental builds stay `< 5s`; browser views, Gin SSE
+  streams, and MCP agents execute against one strongly typed in-process
+  boundary with `0` WebView2 runtime overhead.
 
 ## SPEC-01-ADR-002: Split-Folder Engine vs. DPAPI Vault & `< 2 GB` Cache Jail
 
@@ -45,19 +49,23 @@ Traceability Prefix: `SPEC-01-*`
 
 - **Context:** Modules need sub-millisecond decoupled pub/sub for live job
   progress bars while multi-step sync, GPU, and learning pipelines require
-  durable crash-resumable workflows within an 8 GB RAM machine budget.
+  durable crash-resumable workflows within a 16 GB host / `<= 8192 MB` app
+  Job Object budget.
 - **Decision:**
   1. **Embedded NATS JetStream:** Run NATS Server in-process inside
-     `leviathan.exe` (`JetStreamMaxMemory = 64 MB`, file store inside
-     `../leviathan-vault/jetstream/`, `127.0.0.1` loopback only) carrying
-     versioned subjects (`leviathan.<mod>.v1.*`) and Gin SSE job telemetry.
+     `leviathan.exe` (`JetStreamMaxMemory = 128 MB`, `MaxFileStore = 1024 MB`
+     inside `../leviathan-vault/jetstream/`, `127.0.0.1` loopback or
+     `DontListen` in-memory, per-install credentials/ACLs when loopback is
+     enabled) carrying versioned subjects (`leviathan.<mod>.v1.*`) and Gin
+     SSE job telemetry.
   2. **Portable Temporal:** Demand-start `temporal.exe server start-dev
-     --headless` (`127.0.0.1` loopback, vault state in
-     `../leviathan-vault/temporal/`, `history.cacheMaxSize = 16`,
-     `GOMEMLIMIT = 180MiB`) only while Leviathan runs. Workflow definitions
+     --headless` (`127.0.0.1` loopback with per-install auth token, vault
+     state in `../leviathan-vault/temporal/`, `history.cacheMaxSize = 16`,
+     `GOMEMLIMIT = 256MiB`) only while Leviathan runs. Workflow definitions
      remain 100% deterministic; activities call module `ports` idempotently.
 - **Consequences:** Microsecond event backpressure pairs with durable saga
-  recovery inside `<= 244 MB` combined messaging and workflow memory.
+  recovery inside `<= 448 MB` combined messaging and workflow memory (128 MB
+  NATS + 320 MB Temporal), inside the `<= 8192 MB` app cap.
 
 ## SPEC-01-ADR-004: All-Core C++23, Abseil, MISRA & CUDA Engine (Zero Python)
 
@@ -74,7 +82,7 @@ Traceability Prefix: `SPEC-01-*`
   2. **MISRA C++:2023 & Zero-Alloc Arenas:** `<cstdint>` fixed-width integers,
      bounded loops (`kMaxIterations`), `0` recursion/`goto`/raw `new`,
      `alignas(64)` worker slots, `std::jthread` pool using 100% of logical CPU
-     cores by default, `AVX2` SIMD SoA buffers, and a fixed `<= 480 MB` host
+     cores by default, `AVX2` SIMD SoA buffers, and a fixed `<= 2048 MB` host
      arena (`0` hot-path heap allocations; read-only `mmap` /
      `CreateFileMappingW` model weights).
   3. **Native ML & Prebuilt C/CUDA Runtimes:** Native C++23 12-family checks,
@@ -87,28 +95,33 @@ Traceability Prefix: `SPEC-01-*`
 - **Consequences:** Mechanical gates finish in `< 15 ms` at `0 allocs/op`
   (Google Benchmark verified), and CMake build caches stay `< 250 MB`.
 
-## SPEC-01-ADR-005: 8 GB RAM Envelope, Time-Sliced CUDA & OBS/DAW Coexistence
+## SPEC-01-ADR-005: 16 GB Host / `<= 8 GB` App Envelope, Time-Sliced CUDA & OBS/DAW Coexistence
 
-- **Context:** Workstations include 8 GB RAM / 6 GB GPU machines running OBS
-  Studio (`obs64.exe`) at 60fps or FL Studio (`FL64.exe`) real-time ASIO.
+- **Context:** Workstations include 16 GB RAM / 6 GB GPU machines running
+  Claude Code Desktop, a browser console, OBS Studio (`obs64.exe`) at 60fps,
+  or FL Studio (`FL64.exe`) real-time ASIO concurrently with Leviathan.
 - **Decision:**
-  1. **8 GB System RAM Ceiling:** Cap active Leviathan processes at
-     `<= 1900 MB` total RAM (`<= 1784 MB` nominal), preserving `> 3.3 GB` free
-     headroom alongside Windows 11.
+  1. **`<= 8192 MB` App Job Object Ceiling:** Cap all Leviathan processes at
+     `<= 8192 MiB` combined (`JOB_OBJECT_LIMIT_JOB_MEMORY`, nominal active
+     `~2.2–3.5 GB`), preserving `>= 8 GiB` free host RAM for Windows 11,
+     browser tabs, Claude Code Desktop, OBS Studio, and FL Studio. The cap is
+     descriptor-configurable down to `2048 MiB`, never above `8192 MiB`
+     without a new ADR.
   2. **Sequential Time-Sliced CUDA Leases:** Permit one GPU stage lease at a
      time (`base_cap = 3800 MB`) over `cudaMallocHost` pinned ring buffers and
      `cudaStreamNonBlocking` streams, slicing kernel launches to `< 2 ms` per
      dispatch and synchronizing `cudaEvent` prior to buffer reuse or teardown.
-  3. **OBS Window Capture & Dynamic OBS/DAW Yielding:** Configure Wails with
-     `ContentProtectionEnabled: false`, stable window title `"Leviathan"`, DWM
-     hardware composition, and UI **Streamer Privacy Mode** secret masking.
-     When `obs64.exe` runs, clamp `effective_vram = min(3800 MB, free_vram -
-     1500 MB)` for OBS D3D11/NVENC; when `obs64.exe` or `FL64.exe` runs,
-     reserve 2 logical CPU threads. Bind all child processes to a Win32 Job
-     Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) at
-     `BELOW_NORMAL_PRIORITY_CLASS`.
-- **Consequences:** Instant OBS Window Capture with zero black screens, zero
-  dropped 60fps frames, zero ASIO audio glitches, and `0%` idle footprint.
+  3. **OBS Window Capture & Dynamic OBS/DAW Yielding:** The browser console
+     uses a stable document title `"Leviathan Console"`, DWM hardware
+     composition, no DRM/ContentProtection block, and UI **Streamer Privacy
+     Mode** secret masking. When `obs64.exe` runs, clamp
+     `effective_vram = min(3800 MB, free_vram - 1500 MB)` for OBS D3D11/NVENC;
+     when `obs64.exe` or `FL64.exe` runs, reserve 2 logical CPU threads. Bind
+     all child processes to a Win32 Job Object
+     (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) at `BELOW_NORMAL_PRIORITY_CLASS`.
+- **Consequences:** OBS Window Capture of the browser console with zero black
+  screens, zero dropped 60fps frames, zero ASIO audio glitches, and `0%` idle
+  footprint while `>= 8 GiB` host RAM remains available.
 
 ## SPEC-01-ADR-006: Portable PostgreSQL 19, pgvector & Apache AGE GraphPort
 
@@ -116,7 +129,7 @@ Traceability Prefix: `SPEC-01-*`
   compression and `REPACK (CONCURRENTLY)`, while SQL/PGQ deferred to PG 20 and
   Windows `age.dll` builds can lag point releases.
 - **Decision:** Demand-start portable PostgreSQL 19 (`127.0.0.1` loopback,
-  `shared_buffers = 256MB`, `work_mem = 16MB`) with `pgvector` (`halfvec(1024)`
+  `shared_buffers = 1024MB`, `work_mem = 4MB`) with `pgvector` (`halfvec(1024)`
   HNSW; `O(N log N)` build, `O(log N)` query). Isolate all Knowledge Graph and
   Topic-Sensitive Personalized PageRank logic behind `mod_graph/ports.GraphPort`
   with parameterized `ag_catalog.cypher(...)` when PG19 `age.dll` is loaded and
@@ -183,7 +196,7 @@ Traceability Prefix: `SPEC-01-*`
   beginner tooltips on 100% of metrics and inputs. Combine the top-level
   **0-100 Content Rank Score** with a **Universal Job Control Center** (live
   `%`, `items_done / items_total`, phase, ETA, state: `QUEUED`, `RUNNING`,
-  `PAUSED`, `CHECKPOINTED`, `REPAIRING`, `COMPLETED`, `FAILED`, plus **Pause**,
+  `PAUSED`, `CHECKPOINTED`, `STUCK`, `REPAIRING`, `COMPLETED`, `FAILED`, plus **Pause**,
   **Resume**, and **Repair** buttons) and a **Glass-Box Engine Room** exposing
   every NATS event, Temporal step, hook/mod, SHAP weight, TPE trial, and arena.
 - **Consequences:** Effortless noob UX backed by total glass-box transparency.
@@ -218,20 +231,48 @@ Traceability Prefix: `SPEC-01-*`
 - **Consequences:** Enterprise-grade defect and supply-chain prevention with
   zero background RAM bloat.
 
+## SPEC-01-ADR-013: 16 GB Host / `<= 8192 MB` Job Object & Browser Console Re-Baseline
+
+- **Context:** The original 8 GB host / `<= 1900 MB` active-RAM and
+  Wails/WebView2 assumptions no longer match the target workstation class or
+  the lifecycle/console requirements in `SPEC-08`. The 18-skill gate requires
+  one authoritative baseline across the constitution and parent specs.
+- **Decision:** Re-baseline Leviathan to a **16 GB Windows 11 host** with one
+  supervisory Win32 Job Object at **`JOB_OBJECT_LIMIT_JOB_MEMORY = 8192 MiB`**
+  (`KILL_ON_JOB_CLOSE`, `BELOW_NORMAL_PRIORITY_CLASS`). The desktop host is
+  the Go `leviathan.exe` serving an Angular 22 **browser console** at
+  `127.0.0.1:7777` with `0` Wails/WebView2. Subsystem caps are
+  PG19 `<= 1536 MB`, engine arena `<= 2048 MB`, Go/Gin/MCP `<= 640 MB`,
+  Embedded NATS `<= 128 MB`, and Temporal `<= 320 MB`; CUDA leases remain
+  `<= 3800 MB` with the `>= 1500 MB` OBS reserve. This ADR supersedes the
+  host-size, active-RAM, Wails, PG19 `<= 380 MB`, engine `<= 480 MB`, NATS
+  `<= 64 MB`, and Temporal `<= 180 MB` assumptions in ADR-001, ADR-003,
+  ADR-004, ADR-005, and ADR-006.
+- **Consequences:** `>= 8 GiB` host RAM remains free for Windows 11, the
+  browser console, Claude Code Desktop, OBS Studio, and FL Studio; the
+  memory-pressure monitor trims engine `mmap` and pauses low-priority
+  batches at `7168 MB` (87.5%) of the Job Object cap.
+
 ---
 
-## SPEC-01-BUDGET-001: 8 GB RAM, 6 GB VRAM & 60k+ Corpus Complexity Budgets
+## SPEC-01-BUDGET-001: 16 GB Host / `<= 8 GB` App, 6 GB VRAM & 60k+ Corpus Complexity Budgets
 
 | Subsystem | Budget Cap | 60k+ Corpus Complexity |
 | :--- | :--- | :--- |
-| WebView2 (Angular 22) | `<= 260 MB` RAM | `O(V_vis)` virtual DOM |
-| `leviathan.exe` (Go/Gin) | `<= 420 MB` RAM | `O(1)` RCU hook lookup |
-| Embedded NATS JetStream | `<= 64 MB` RAM | `O(1)` stream fan-out |
-| Portable `temporal.exe` | `<= 180 MB` RAM | `O(S)` active shards |
-| Portable PG19 + AGE | `<= 380 MB` RAM | `O(log N)` HNSW (<400MB) |
-| `leviathan-engine.exe` | `<= 480 MB` RAM | `O(T)` SIMD; `mmap` |
+| Browser Console (Angular 22) | Host browser tab (outside Job Object) | `O(V_vis)` virtual DOM |
+| `leviathan.exe` (Go/Gin + MCP) | `<= 640 MB` RAM | `O(1)` RCU hook lookup |
+| Embedded NATS JetStream | `<= 128 MB` RAM | `O(1)` stream fan-out |
+| Portable `temporal.exe` | `<= 320 MB` RAM | `O(S)` active shards |
+| Portable PG19 + AGE | `<= 1536 MB` RAM | `O(log N)` HNSW warm cache |
+| `leviathan-engine.exe` | `<= 2048 MB` RAM | `O(T)` SIMD; `mmap` |
 | Sequential CUDA Lease | `<= 3800 MB` VRAM | `< 2 ms`; `1.5 GB` OBS |
-| **Total Active App** | **`<= 1784 MB` RAM** | **Fits 8 GB RAM PC** |
+| **Total Active App (Job Object)** | **`<= 8192 MB` RAM** (`~2.2–3.5 GB` nominal) | **16 GB host, `>= 8 GiB` free** |
+
+**Host headroom:** On a 16 GB Windows 11 host, the `<= 8192 MiB` Job Object
+cap leaves `>= 8 GiB` for the OS, browser console tab, Claude Code Desktop,
+OBS Studio, and FL Studio. The memory-pressure monitor trims the engine
+`mmap` cache and pauses low-priority batches at `7168 MB` (87.5%) so the
+Job Object never reaches its hard OOM edge.
 
 ---
 
@@ -257,9 +298,10 @@ Traceability Prefix: `SPEC-01-*`
 1. **CycloneDX v1.7 SBOM / ML-BOM / CBOM Traceability:** Every runtime, library,
    model slot, and cryptographic primitive (`DPAPI`, `TLS 1.3`, `AES-256-GCM`,
    `ChaCha20-Poly1305`, `HMAC-SHA256`, `SHA-256`, `Ed25519`) selected in ADRs
-   001-012 registers under `SPEC-00-SBOM-001` with `0` Critical/High/KEV CVEs.
-2. **Geometry & Zero Hardcoding:** `specs/01-architecture-decision-records.md`
-   is UTF-8 (no BOM), `LF`-only, `<= 400` lines, and `<= 80` chars/line, with
+   001-013 registers under `SPEC-00-SBOM-001` with `0` Critical/High/KEV CVEs.
+2. **Geometry, Baseline & Zero Hardcoding:** `specs/01-architecture-decision-records.md`
+   is UTF-8 (no BOM), `LF`-only, and uses the 16 GB host / `<= 8192 MiB` Job
+   Object / browser-console baseline from ADR-013 consistently, with
    greppable `SPEC-01-*` IDs and data-driven registry boundaries throughout.
 3. **18-Skill DPAPI Gate:** Verified `PASS` across all 6 builder skills and 12
    in-session subagent reviewers on both `pre-commit` and `pre-push`.

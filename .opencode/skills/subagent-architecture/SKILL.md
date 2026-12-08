@@ -2,7 +2,7 @@
 name: subagent-architecture
 description: >-
   Independent read-only subagent enforcing modular monolith ports/internal
-  walls, 1-module-1-schema PG19 + Apache AGE isolation, Wails + Gin + NATS +
+  walls, 1-module-1-schema PG19 + Apache AGE isolation, browser console + Gin + NATS +
   Temporal boundaries, and stateless C++23/CUDA engine isolation.
 ---
 
@@ -27,7 +27,7 @@ Block the commit (`"verdict": "BLOCK"`) if ANY boundary rule is violated:
      its `ports` package (interfaces, immutable DTOs, sentinel errors).
    - Block any cross-module import of `internal/` packages or `wiring.go`.
    - Only `cmd/leviathan` wires concrete modules in a strict acyclic DAG.
-2. **Wails + Gin, Embedded NATS JetStream & Temporal Encapsulation:**
+2. **Browser Console + Gin, Embedded NATS JetStream & Temporal Encapsulation:**
    - Gin HTTP/SSE handlers live strictly inside `mod_shell/internal` (or
      module-registered `ports` adapters) and never leak `gin.Context` into
      domain `ports`.
