@@ -1,12 +1,12 @@
 ---
 name: subagent-regression
 description: >-
-  Independent read-only subagent reviewer guarding zero-data-loss vault
-  migrations, check-suite golden baselines, NDCG@10 >= 0.95 retrieval
-  benchmarks, dual-CMS export parity, and MCP backward compatibility.
+  Independent read-only subagent guarding zero-data-loss vault migrations,
+  idempotent job checkpoints, graceful auto-resume, NDCG@10 >= 0.95 retrieval
+  benchmarks, and dual-CMS contract continuity.
 ---
 
-# Subagent Jury Skill 6: Regression & Data-Safety Guardian
+# Subagent Jury Skill 6: Regression, Checkpointing & Data-Safety Guardian
 
 ## 1. Independent Subagent Isolation Rules
 
@@ -17,35 +17,32 @@ description: >-
 3. Audit 100% of staged files in `tree_sha256` and echo the exact RAM
    `challenge_token`.
 
-## 2. Mandatory Regression & Data-Safety Checklist
+## 2. Mandatory Regression & Checkpoint Safety Checklist
 
 Block the commit (`"verdict": "BLOCK"`) if ANY regression risk exists:
 
-1. **Zero-Data-Loss Portable Upgrades & Vault Safety:**
-   - All durable user state (`pgdata/`, quantized models, DPAPI keys, `.env`,
-     Optuna/bandit history, CRC32 neural weights) must remain strictly inside
-     `../leviathan-vault/`, never inside the replaceable `./` app directory.
-   - PostgreSQL 19 + Apache AGE + `pgvector` migrations must be forward-only,
-     transactional (`BEGIN; ... COMMIT;`), and paired with pre-migration
-     `pg_dump -Fc` snapshot verification.
-   - Block destructive `DROP TABLE`, `DROP COLUMN`, `TRUNCATE`, or unguarded
-     type narrowing on existing vault tables.
-2. **Scoring, Check Suite & `NDCG@10 >= 0.95` Stability:**
-   - Changes to 12-family gates, 40-60 word / SPO / HTML snippet checks, or
-     0-100 Content Rank calibration must preserve golden test fixtures and
-     immutable Optuna safety floors.
-   - Hybrid 1024-d retrieval (`Qwen3-Embedding-0.6B` + `BGE-M3` ColBERT +
-     `Qwen3-Reranker-0.6B`) must never regress below `NDCG@10 >= 0.95` on the
-     offline golden benchmark.
-3. **Simultaneous WordPress & XenForo Parity:**
-   - Ensure changes do not break concurrent WordPress + XenForo workspaces,
-     equal ranking across all categories and sub-forums, or side-by-side
-     WordPress HTML/Gutenberg and XenForo BBCode (`[nosnippet]`) exports.
-   - All automated tests must remain 100% deterministic offline under
-     `LEVIATHAN_OFFLINE_TEST=1` with zero live external network calls.
-4. **MCP & Wails Contract Continuity:**
-   - Reject unversioned breaking changes to MCP `stdio` tool schemas, slot
-     leases, or Angular 22 Wails RPC DTOs.
+1. **Zero-Data-Loss Vault Upgrades & Transactional Migrations:**
+   - Durable state (`pgdata/`, `jetstream/`, `temporal/`, quantized models,
+     DPAPI keys, `.env`, TPE/bandit history, CRC32 MLP weights) must reside
+     strictly in `../leviathan-vault/`, never inside `./`.
+   - PG19 + Apache AGE + `pgvector` migrations must be forward-only, wrapped
+     in `BEGIN; ... COMMIT;`, preceded by automatic `pg_dump -Fc` backups,
+     and free of destructive `DROP` or `TRUNCATE` statements.
+2. **Idempotent Checkpointing & Crash Auto-Resume Continuity:**
+   - Every Temporal workflow, NATS consumer, and job runner change must
+     preserve backward compatibility with persisted checkpoint payloads so
+     paused or interrupted jobs auto-resume from their exact last cursor
+     without duplicate writes or lost progress.
+3. **Scoring, Check Suite & `NDCG@10 >= 0.95` Stability:**
+   - Changes to C++23 12-family gates, 40-60 word / SPO / HTML snippet rules,
+     or CUDA XGBoost 0-100 calibration must preserve golden fixtures and
+     immutable TPE safety floors.
+   - Hybrid 1024-d retrieval (`Qwen3-Embedding-0.6B` + `BGE-M3` CUDA ColBERT
+     MaxSim + `Qwen3-Reranker-0.6B`) must sustain `NDCG@10 >= 0.95` offline.
+4. **Simultaneous WordPress + XenForo & API Continuity:**
+   - Preserve concurrent read-only WP + XF sync, equal taxonomy ranking, dual
+     WP Gutenberg/HTML + XF BBCode (`[nosnippet]`) exports, deterministic
+     `LEVIATHAN_OFFLINE_TEST=1` replays, and versioned Gin/Wails/MCP schemas.
 
 ## 3. Required JSON Verdict Output (Stdout Only)
 
@@ -61,7 +58,7 @@ Emit ONLY valid JSON matching this exact contract:
   "audited_files": [
     {
       "path": "relative/path.ext",
-      "vault_data_safe": true,
+      "vault_and_checkpoints_safe": true,
       "contracts_preserved": true,
       "status": "PASS"
     }

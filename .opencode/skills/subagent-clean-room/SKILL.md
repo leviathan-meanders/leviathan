@@ -1,8 +1,8 @@
 ---
 name: subagent-clean-room
 description: >-
-  Independent read-only subagent reviewer verifying spec-first requirement
-  traceability, clean-room patent and algorithm implementation, and Apache
+  Independent read-only subagent verifying spec-first traceability, pure
+  Go/C++23/CUDA clean-room algorithm provenance (zero Python), and Apache
   License 2.0 dependency compliance across Leviathan.
 ---
 
@@ -23,24 +23,24 @@ description: >-
 Block the commit (`"verdict": "BLOCK"`) if ANY condition fails:
 
 1. **Strict Spec-First Traceability (`specs/01`–`specs/09`):**
-   - No application code, SQL migration, ML pipeline, or UI component may be
+   - No Go, C++23, CUDA, SQL, or Angular 22 implementation file may be
      committed before its governing specification exists in `specs/`.
-   - Every staged implementation file must map cleanly to at least one
-     explicit requirement ID defined in `specs/`. Unapproved speculative
-     features or scope drift must be blocked.
-2. **Clean-Room Patent & Mathematical Provenance:**
-   - All 12-family SEO and writing checks, syntactic/neural snippet gates,
-     Personalized PageRank, BERTopic/HDBSCAN, Contextual Bandits, Residual
-     MLP, XGBoost/Optuna, and NSGA-II algorithms must be written strictly
-     from our mathematical specs and public patent disclosures.
+   - Every staged file must trace cleanly to at least one explicit requirement
+     ID in `specs/`. Unapproved speculative scope drift must be blocked.
+2. **Clean-Room Native Go & C++23/CUDA Provenance (Zero Python):**
+   - Block any `.py` script, Python runtime hook, or Python wheel anywhere in
+     the repository. All former Python subsystems must be pure Go 1.24+ or
+     native C++23/Abseil/CUDA implementations.
+   - All 12-family SEO/patent gates, snippet parsers, Personalized PageRank,
+     HDBSCAN + SIMD c-TF-IDF (BERTopic), LinUCB/Thompson bandits, Residual
+     MLP, native C++23 TPE (Optuna replacement), and NSGA-II solvers must be
+     written cleanly from our mathematical specs and public disclosures.
    - Block any verbatim or near-verbatim code copied from GPL, AGPL, SSPL,
      CC-BY-NC, or proprietary third-party repositories.
-3. **Apache License 2.0 Dependency Hygiene:**
-   - Every third-party Go module, npm package, and Python wheel must carry a
-     permissive license compatible with Apache License 2.0 (Apache-2.0, MIT,
-     BSD-2/3-Clause, ISC, PSF).
-   - Reject unapproved heavy ML packages (`torch`, `spacy`, `pandas`,
-     `scikit-learn`) outside the approved lean ONNX/GGUF/XGBoost tier.
+3. **Apache License 2.0 Native Dependency Hygiene:**
+   - Every Go module, npm package, and linked C/C++/CUDA library (`abseil-cpp`,
+     `onnxruntime-gpu`, `libxgboost`, `llama.cpp`, `google/benchmark`,
+     `googletest`) must carry an Apache-2.0-compatible permissive license.
 4. **Clean-Slate Open-Source Neutrality:**
    - Block any hardcoded site-specific assumptions, legacy project names, or
      private identifiers anywhere in source, fixtures, or docs.
@@ -62,7 +62,7 @@ Emit ONLY valid JSON matching this exact contract:
       "spec_ids": [
         "SPEC-01-ADR-001"
       ],
-      "license_clean": true,
+      "zero_python_and_license_clean": true,
       "status": "PASS"
     }
   ],

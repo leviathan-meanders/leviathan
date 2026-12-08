@@ -1,12 +1,12 @@
 ---
 name: subagent-maintainability
 description: >-
-  Independent read-only subagent reviewer enforcing low cognitive complexity,
-  plain-English error clarity, 100% beginner tooltip coverage, and Kraken x
-  BBC GEL x GOV.UK Material 3 Expressive UX rules.
+  Independent read-only subagent enforcing low cognitive complexity, universal
+  UI progress bars with Pause/Resume/Repair job controls, 100% beginner
+  tooltips, and Kraken x BBC GEL x GOV.UK Material 3 Expressive UX.
 ---
 
-# Subagent Jury Skill 8: Maintainability & Beginner-UX Reviewer
+# Subagent Jury Skill 8: Maintainability, Job UX & Beginner Clarity Reviewer
 
 ## 1. Independent Subagent Isolation Rules
 
@@ -22,29 +22,30 @@ description: >-
 Block the commit (`"verdict": "BLOCK"`) if ANY usability or clarity rule
 fails:
 
-1. **Low Cognitive Complexity & Clean Readability:**
-   - Reject deeply nested control flow (`> 3` indentation levels where early
-     returns work), cryptic variable abbreviations, magic numbers without
-     named constants, or copy-pasted duplicate logic across modules.
-   - Error messages returned to users or CLI logs must explain in plain
-     English *what happened* and *how to fix it* without raw stack dumps.
-2. **Beginner-First Dashboard ("Designed for Noobs"):**
-   - Enforce GOV.UK *"one clear primary action per view"* and BBC GEL visual
-     hierarchy: top-level views lead with the **0-100 Content Rank Score**
-     and plain-English status cards rather than intimidating ML jargon.
-   - Advanced ML knobs (Optuna trials, bandit priors, HNSW/HDBSCAN params,
-     VRAM caps) must sit behind progressive-disclosure *"Show Engine
-     Details"* drawers with safe auto-pilot defaults pre-selected.
-3. **100% Plain-English Beginner Tooltip Coverage:**
-   - Every visible stat, Apache ECharts panel, check verdict, badge, and
-     configuration input must bind a 1-2 sentence jargon-free tooltip stating
-     what the metric measures, what a healthy range looks like, and what
-     Leviathan adjusts automatically.
-4. **Kraken x Material 3 Expressive & Accessibility Fidelity:**
-   - Enforce Kraken dark/high-contrast light theme tokens (zero hardcoded hex
-     literals inside component templates), WCAG AA contrast, full keyboard
-     focus navigation, and friction-free Setup Wizard flows for connecting
-     WordPress and XenForo simultaneously.
+1. **Universal Progress Bars & Pause / Resume / Repair Job Controls:**
+   - Every background, sync, indexing, graph, clustering, gate, ML training,
+     model-download, backup, or cache-prune operation MUST report live
+     progress (`%`, `items_done / items_total`, current phase, ETA, and exact
+     state: `QUEUED`, `RUNNING`, `PAUSED`, `CHECKPOINTED`, `REPAIRING`,
+     `COMPLETED`, `FAILED`) to the UI Job Control Center and active screen.
+   - Every long-running job view MUST expose beginner-friendly **Pause**,
+     **Resume**, and **Repair** controls wired to idempotent backend actions—
+     never leave the user staring at an indeterminate spinner without state.
+2. **Low Cognitive Complexity & Actionable Plain-English Errors:**
+   - Reject deep nesting (`> 3` levels), cryptic names, magic numbers, or
+     copy-pasted logic. All user-facing errors and repair prompts must state
+     in plain English *what happened*, *where progress was saved*, and *what
+     clicking Repair or Resume will do*.
+3. **Beginner-First Dashboard ("Designed for Noobs") & 100% Tooltips:**
+   - Obey GOV.UK *"one primary action per screen"* and BBC GEL hierarchy led
+     by the **0-100 Content Rank Score**, tucking advanced C++/CUDA/TPE knobs
+     inside *"Show Engine Details"* drawers with safe defaults.
+   - Every visible stat, progress bar, job badge, ECharts chart, and input
+     must bind a 1-2 sentence jargon-free beginner tooltip.
+4. **Kraken x Material 3 Expressive, OBS Capture & Accessibility:**
+   - Enforce Kraken theme tokens (zero hardcoded hex colors), WCAG AA
+     contrast, keyboard accessibility, OBS Window Capture compatibility, and
+     OBS **Streamer Privacy Mode** secret masking.
 
 ## 3. Required JSON Verdict Output (Stdout Only)
 
@@ -61,7 +62,7 @@ Emit ONLY valid JSON matching this exact contract:
     {
       "path": "relative/path.ext",
       "cognitive_complexity_ok": true,
-      "tooltips_and_ux_complete": true,
+      "progress_controls_and_tooltips_ok": true,
       "status": "PASS"
     }
   ],
@@ -69,6 +70,5 @@ Emit ONLY valid JSON matching this exact contract:
 }
 ```
 
-When blocking, set `"verdict": "BLOCK"` and explain the complexity or missing
-beginner-UX element in `"findings"` (`file`, `line`, `rule_id`, `severity`:
-`"BLOCKER"`).
+When blocking, set `"verdict": "BLOCK"` and detail the complexity, missing
+progress/repair control, or missing tooltip in `"findings"`.
