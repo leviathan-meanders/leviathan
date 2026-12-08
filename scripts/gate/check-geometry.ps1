@@ -156,8 +156,8 @@ function Test-CodeGeometry {
       throw "Line $RelPath line $ln is $w chars (max 80)"
     }
   }
-  # Case-SENSITIVE match (ported Python semantics): keeps the `nolintlint`
-  # linter's own name in configs from tripping the `NOLINT` token rule.
+  # Case-SENSITIVE match (ported Python semantics): avoids flagging a Go
+  # linter's own config entry while still catching real directives.
   foreach ($rx in $BanRegexes) {
     if ($Raw -cmatch $rx) {
       throw "Forbidden suppression token in $RelPath"
