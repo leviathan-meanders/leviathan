@@ -1,12 +1,12 @@
 ---
 name: subagent-defects
 description: >-
-  Independent read-only subagent reviewer hunting logic bugs, race
-  conditions, numerical NaN/zero-division faults, transaction leaks,
-  Windows file-lock defects, and weak mutation test assertions.
+  Independent read-only subagent hunting memory, aliasing, data-race,
+  numerical, NATS/Temporal, and SQL defects exposed by Meta Infer, Meta
+  JiTTest, and ASan/UBSan/TSan/libFuzzer in Leviathan.
 ---
 
-# Subagent Jury Skill 3: Defect & Edge-Case Hunter
+# Subagent Jury Skill 3: Defect, Sanitizer & Formal Bug Hunter
 
 ## 1. Independent Subagent Isolation Rules
 
@@ -21,30 +21,27 @@ description: >-
 
 Block the commit (`"verdict": "BLOCK"`) if ANY defect vector exists:
 
-1. **Concurrency, Leasing & Transaction Races:**
-   - Unprotected shared memory, missing mutex/channel synchronization,
-     missing `ctx.Done()` select branches, or leaked goroutines.
-   - Topic-slot lease race conditions when multiple MCP agents (OpenCode,
-     Claude, Gemini, Codex, Antigravity) request slots simultaneously.
-   - Unclosed SQL rows/statements or multi-step PostgreSQL 19 / Apache AGE
-     writes lacking atomic rollback on partial failure.
-2. **Numerical & Machine-Learning Edge Cases:**
-   - Division by zero, empty-slice indexing, `NaN`/`Inf` propagation, log of
-     zero, or unnormalized 1024-d vectors in PageRank, HDBSCAN/BERTopic,
-     Thompson/LinUCB bandits, Residual MLP online gradient updates, XGBoost
-     0-100 calibration, Optuna trials, or NSGA-II Pareto sorting.
-   - Cold-start corpus states (0 published articles, 1 document, or offline
-     SERP/GSC telemetry) causing crashes instead of safe fallbacks.
-3. **Dual-CMS & Windows OS Failure Modes:**
-   - Malformed HTML, broken UTF-8, empty categories/sub-forums, pagination
-     drift, or HTTP 429/5xx timeouts when syncing WordPress and XenForo
-     concurrently.
-   - Windows exclusive file locks (`ERROR_SHARING_VIOLATION`), unclosed file
-     handles, or path separator bugs between `./` and `../leviathan-vault/`.
-4. **Test & Mutation Completeness (`>= 95%` Floor):**
-   - Tautological tests (asserting mocks instead of real behavior) or
-     missing boundary tests (`0`, `1`, max-bound, error path) that allow
-     off-by-one or negated-condition mutants to survive.
+1. **Memory, Aliasing & Undefined Behavior (ASan / UBSan / Meta Infer):**
+   - Hunt use-after-free, dangling `absl::Span` / `absl::string_view` views,
+     arena lifetime escapes, buffer overruns (`InferBO`), null dereferences
+     (`Pulse`), uninitialized reads, signed integer overflow, and misaligned
+     loads across C++23 and CUDA host/device code.
+   - Require `libFuzzer` harness coverage for untrusted HTML, BBCode, JSON,
+     and binary IPC parsers.
+2. **Multicore Data Races & Workflow Concurrency (TSan / RacerD / `-race`):**
+   - Hunt unguarded shared state across `std::jthread` pools, missing
+     `absl::Mutex` `ABSL_GUARDED_BY` annotations, lock-order inversions, Go
+     goroutine leaks, MCP topic-slot lease races, non-idempotent Temporal
+     activities, or NATS JetStream duplicate-delivery bugs.
+3. **Numerical & Autonomous ML Edge Cases:**
+   - Check zero-division, `NaN`/`Inf` propagation, unnormalized 1024-d
+     vectors, and cold-start (`0` or `1` doc) edge cases across PageRank,
+     HDBSCAN/BERTopic, LinUCB/Thompson bandits, Residual MLP online backprop,
+     CUDA XGBoost 0-100 calibration, native C++23 TPE, and NSGA-II.
+4. **Meta JiTTest & Mutation (`>= 95%`) Catching Strength:**
+   - Reject weak or non-deterministic tests (unseeded RNG, wall-clock races,
+     tautological mocks) that fail Meta JiTTest pre-change (`BASE`) vs.
+     post-change (`CANDIDATE`) differential execution or let mutants survive.
 
 ## 3. Required JSON Verdict Output (Stdout Only)
 
@@ -61,7 +58,8 @@ Emit ONLY valid JSON matching this exact contract:
     {
       "path": "relative/path.ext",
       "branches_traced": 8,
-      "race_and_math_safe": true,
+      "infer_and_sanitizer_safe": true,
+      "jittest_deterministic": true,
       "status": "PASS"
     }
   ],

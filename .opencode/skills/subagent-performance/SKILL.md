@@ -1,12 +1,12 @@
 ---
 name: subagent-performance
 description: >-
-  Independent read-only subagent reviewer auditing CPU/RAM/VRAM budgets,
-  zero-idle DAW audio safety, sequential 3.8 GB GPU leases, PostgreSQL 19 +
-  pgvector/AGE query complexity, and < 2 GB cache bounds.
+  Independent read-only subagent auditing 8 GB system RAM caps, all-core
+  low-latency SIMD/CUDA execution, Google Benchmark coverage, and OBS Studio +
+  DAW (FL Studio) coexistence in Leviathan.
 ---
 
-# Subagent Jury Skill 2: Performance & Resource Safety Reviewer
+# Subagent Jury Skill 2: Performance, Latency & OBS/DAW Reviewer
 
 ## 1. Independent Subagent Isolation Rules
 
@@ -22,32 +22,30 @@ description: >-
 
 Block the commit (`"verdict": "BLOCK"`) if ANY condition fails:
 
-1. **Zero-Idle Footprint & Real-Time Audio / DAW Safety:**
-   - Closing the desktop window or terminating `leviathan` leaves `0`
-     background services, daemons, or orphan processes running.
-   - Every spawned child process (`postgres`, `python`, CLI subagents) binds
-     to a Windows Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`.
-   - Background sync, indexing, ML, and gate workers run at
-     `BELOW_NORMAL_PRIORITY_CLASS` with bounded concurrency so real-time
-     workstation audio never suffers buffer underruns.
-2. **6 GB GPU Sequential VRAM Lease Discipline (`<= 3.8 GB` Cap):**
-   - ML stages acquire an exclusive VRAM lease before loading ONNX, GGUF, or
-     GPU XGBoost sessions, never exceeding `3800 MB` peak VRAM.
-   - Every GPU stage explicitly closes sessions and frees buffers before the
-     next stage starts. Heavy PyTorch (`torch`) dependencies remain banned.
-   - ColBERTv2 1024-d multi-vector MaxSim runs dynamically in VRAM on top-K
-     candidates and draft sections only—never persisted per corpus token on
-     disk.
-3. **Algorithmic, Database & UI Efficiency (60k+ Document Scale):**
-   - Flag O(N^2) loops, unbounded in-memory document loads, N+1 SQL queries,
-     missing `halfvec(1024)` HNSW or B-tree indexes, or unbounded Apache AGE
-     graph traversals across large dual-CMS (WordPress + XenForo) corpora.
-   - Angular 22 views use zoneless Signals, `OnPush`, virtual scrolling or
-     pagination for large tables, and off-main-thread or throttled ECharts
-     updates.
-4. **Cache Ceiling Enforcement:**
-   - All tool, build, test, and temporary buffers write strictly inside
-     `./.cache/` under the 7-day retention and `< 2 GB` reaper policy.
+1. **8 GB System RAM Profile (`<= 1.9 GB` Total Active App RAM):**
+   - Enforce hard component budgets: Go/Wails/Gin (`<= 420 MB`), embedded NATS
+     JetStream (`<= 64 MB`), headless Temporal (`<= 180 MB`), PG19
+     `shared_buffers` (`<= 256 MB`), and C++23 host arena (`<= 480 MB` using
+     read-only `mmap` weights, `0` hot-path heap allocations after startup).
+2. **All-Core Ultra-Low-Latency & Google Benchmark Gates:**
+   - Default Go (`GOMAXPROCS`) and C++23 (`std::jthread` pool) to 100% of
+     logical cores, with `alignas(64)` cache-line isolation, SoA `AVX2` SIMD
+     buffers, and flat binary NATS/IPC frames.
+   - Require paired `google/benchmark` (`DoNotOptimize`, `ClobberMemory`,
+     `ThreadRange`) and Go `testing.B` (`ReportAllocs`, `0 allocs/op` on hot
+     paths) targets for every new or modified compute/parser/IPC hot path.
+3. **6 GB CUDA Sequential Leases, OBS Studio & DAW Safety:**
+   - Enforce `<= 3800 MB` base VRAM leases over pinned async `cudaStream_t`
+     with `< 2 ms` kernel time-slicing and explicit stage teardown.
+   - When `obs64.exe` is detected, dynamically reserve `>= 1500 MB` free VRAM
+     for OBS D3D11/NVENC and 2 CPU threads so 60fps capture drops zero frames.
+   - Bind all child processes (`postgres`, `temporal`, `leviathan-engine`,
+     subagents) to a Win32 Job Object (`KILL_ON_JOB_CLOSE`) at
+     `BELOW_NORMAL_PRIORITY_CLASS` (`0%` idle CPU/RAM/VRAM when closed).
+4. **Database, Graph & `< 2 GB` Cache Efficiency (60k+ Docs):**
+   - Reject O(N^2) loops, N+1 SQL queries, unindexed `halfvec(1024)` HNSW or
+     Apache AGE traversals, persisted per-token ColBERT vectors, or any cache
+     write outside `./.cache/` (7-day / `< 2 GB` cap).
 
 ## 3. Required JSON Verdict Output (Stdout Only)
 
@@ -64,8 +62,9 @@ Emit ONLY valid JSON matching this exact contract:
     {
       "path": "relative/path.ext",
       "worst_time_complexity": "O(N log N)",
-      "vram_lease_safe": true,
-      "daw_idle_safe": true,
+      "ram_8gb_and_vram_safe": true,
+      "obs_and_daw_safe": true,
+      "benchmark_present": true,
       "status": "PASS"
     }
   ],
@@ -74,5 +73,4 @@ Emit ONLY valid JSON matching this exact contract:
 ```
 
 When blocking, set `"verdict": "BLOCK"` and record each bottleneck in
-`"findings"` with `file`, `line`, `rule_id`, `severity` (`"BLOCKER"`), and a
-concrete remediation.
+`"findings"` with `file`, `line`, `rule_id`, `severity` (`"BLOCKER"`), and fix.
