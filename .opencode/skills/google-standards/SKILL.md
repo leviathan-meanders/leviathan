@@ -1,65 +1,58 @@
 ---
 name: google-standards
 description: >-
-  Enforces mandatory Google Go Style Guide and Google C++ Style Guide rules
-  (-fno-exceptions, -fno-rtti, explicit ownership, std::expected status
-  codes, clarity-first naming, and synchronous concurrency) in Leviathan.
+  Enforces mandatory Google Go Style Guide, Google C++ Style Guide, and
+  Google Abseil (absl::StatusOr, absl::Mutex -Wthread-safety proofs, and
+  cache-local containers) under -fno-exceptions and -fno-rtti in Leviathan.
 ---
 
-# Skill: Google Go & C++ Engineering Standards
+# Skill: Google Go, C++ & Abseil Engineering Standards
 
 Load and apply this skill before writing, refactoring, or reviewing any Go or
 C++23/CUDA specification or source file in Leviathan.
 
-## 1. Google C++ Style Guide Mandatory Rules (`engine_cpp/`)
+## 1. Google C++ Style Guide & Mandatory Abseil Rules (`engine_cpp/`)
 
-1. **Zero Exceptions & Zero RTTI:**
+1. **Zero Exceptions, Zero RTTI & `absl::StatusOr<T>`:**
    - Compile all C++23 and host CUDA translation units with `-fno-exceptions`
      and `-fno-rtti` (`/EHs-c- /GR-` under MSVC-compatible drivers).
    - Never use `throw`, `try`, `catch`, `dynamic_cast`, or `typeid`.
-   - Propagate recoverable failures explicitly via `std::expected<T, Status>`
-     with `[[nodiscard]]` status codes.
-2. **Single Clear Ownership & RAII:**
-   - Every dynamically lifetime-managed resource has exactly one owner
-     (`std::unique_ptr` or move-only RAII handle). Avoid `std::shared_ptr`
-     unless shared lifetime is mathematically required and documented.
-   - Pass read-only inputs by value (small trivially copyable types) or
-     `const T&` / `std::span<const T>` / `std::string_view`.
-3. **Header, Namespace & Declaration Hygiene:**
-   - Place all engine code under `namespace leviathan::engine` (or explicit
-     sub-namespaces). Never write `using namespace` in headers or sources.
-   - Make all single-argument constructors and conversion operators
-     `explicit`.
-   - Declare headers self-contained with `#pragma once` and minimal includes
-     (Include-What-You-Use; forward-declare only when needed).
-   - Ban non-trivial static or global objects with dynamic initializers or
-     destructors (prevents static initialization order fiascos).
-4. **Google Naming Conventions:**
-   - Types, structs, enums, functions: `PascalCase` (`ComputeMaxSim`).
-   - Local variables & parameters: `snake_case` (`token_count`).
-   - Private class data members: trailing underscore `snake_case_` (`pool_`).
-   - Compile-time & enum constants: `kPascalCase` (`kVectorDims = 1024`).
+   - Use `absl::Status` and `absl::StatusOr<T>` (annotated `[[nodiscard]]`)
+     as the canonical error-handling contract across engine APIs.
+2. **Abseil Compile-Time Thread-Safety Proofs (`-Wthread-safety`):**
+   - Compile every C++23 target with Clang `-Wthread-safety` and
+     `-Werror=thread-safety`.
+   - Synchronize shared mutable state with `absl::Mutex` / `absl::MutexLock`
+     and annotate every guarded member and method with `ABSL_GUARDED_BY`,
+     `ABSL_PT_GUARDED_BY`, `ABSL_EXCLUSIVE_LOCKS_REQUIRED`,
+     `ABSL_SHARED_LOCKS_REQUIRED`, and `ABSL_LOCKS_EXCLUDED`.
+3. **Abseil Zero-Overhead Views & Cache-Local Containers:**
+   - Pass non-owning slices via `absl::Span<const T>` and strings via
+     `absl::string_view`; pass non-owning callbacks via `absl::FunctionRef`.
+   - Prefer `absl::FixedArray<T>`, `absl::InlinedVector<T, N>`, and
+     `absl::flat_hash_map` / `absl::flat_hash_set` inside pre-sized stages
+     instead of pointer-heavy `std::unordered_map` or raw pointer arrays.
+4. **Single Clear Ownership, Namespaces & Naming:**
+   - Every heap/device resource has one RAII owner (`std::unique_ptr` or
+     move-only handle). Never write `using namespace`; place engine symbols
+     inside `namespace leviathan::engine`.
+   - Mark single-argument constructors `explicit`, keep headers self-
+     contained (`#pragma once`), and forbid non-trivial static globals.
+   - Naming: `PascalCase` types/functions, `snake_case` locals, trailing
+     `snake_case_` private fields, and `kPascalCase` constants.
 
 ## 2. Google Go Style Guide Mandatory Rules (`cmd/`, `modules/`)
 
 1. **Clarity, Simplicity & Package Naming:**
-   - Write straightforward, readable control flow; avoid clever reflection,
-     deep interface hierarchies, or generic over-abstraction.
-   - Name packages with short lowercase nouns (`corpus`, `ports`, `lease`);
-     ban catch-all `util`, `common`, `helpers`, or `shared` packages.
-   - Avoid stutter in exported identifiers (`corpus.Document`, never
-     `corpus.CorpusDocument` inside package `corpus`).
+   - Write direct control flow; avoid reflection or generic over-abstraction.
+   - Use short lowercase noun packages (`corpus`, `ports`, `lease`); ban
+     `util`, `common`, `helpers`, or stutter (`corpus.Document`).
 2. **Synchronous APIs & Bounded Concurrency:**
-   - Prefer synchronous functions; let callers manage concurrency explicitly
-     via `errgroup.Group` and `ctx context.Context` cancellation.
-   - Every goroutine must have a deterministic exit condition and observable
-     completion wait before its parent scope returns.
+   - Prefer synchronous functions; bound concurrent work via `errgroup.Group`
+     and `ctx context.Context` with deterministic goroutine exit waits.
 3. **Receiver, Value & Error Discipline:**
-   - Keep receiver types consistent across a struct (all pointer or all value
-     receivers) with short 1-2 letter receiver names (`s *Service`).
-   - Return concrete structs and accept small consumer-defined interfaces.
-   - Format error strings lowercase without trailing punctuation and wrap
-     underlying causes with `fmt.Errorf("context: %w", err)`.
+   - Keep struct receiver types uniform (`s *Service`), accept small
+     consumer-defined interfaces, return concrete structs, and wrap lowercase
+     errors via `fmt.Errorf("context: %w", err)`.
 4. **Testing Discipline:**
-   - Write deterministic table-driven tests using descriptive `got` / `want`
-     comparisons (`cmp.Diff` or explicit field checks) and subtests.
+   - Write deterministic table-driven tests with `got` / `want` diffs.

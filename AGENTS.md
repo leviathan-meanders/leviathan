@@ -29,9 +29,13 @@ repository. Every agent MUST read and obey these rules without exception.
    gate specs before writing a single line of application logic.
 3. **Stage 3 — Modular Monolith Implementation:** Write clean-room code
    strictly traceable to requirement IDs in `specs/`.
-4. **Stage 4 — Hard-Blocking Quality Gates:** Enforce `leviathan-gate`,
-   8-subagent DPAPI-signed receipts, `100%` test pass rate, `>= 95%` line
-   and branch coverage, `>= 95%` mutation kill rate, and CDP E2E suites.
+4. **Stage 4 — Hard-Blocking Quality Gates:** Every commit, push, and release
+   hard-blocks on `leviathan-gate`, 8-subagent DPAPI-signed receipts, `100%`
+   test pass rate, `>= 95%` line and branch coverage, `>= 95%` mutation kill
+   rate, Google Benchmark non-regression, CDP E2E suites, Meta Infer
+   (`infer run --fail-on-issue`, `0` findings), Meta JiTTest (`0` unproved
+   regressions), and LLVM sanitizers/fuzzers (`-fno-sanitize-recover=all`:
+   ASan, UBSan, TSan, `libFuzzer`) plus Go `-race`.
 
 ## 3. Simultaneous Dual-CMS Parity: WordPress & XenForo
 
@@ -81,9 +85,11 @@ repository. Every agent MUST read and obey these rules without exception.
     `Qwen3-Reranker-0.6B`, `BGE-M3`) plus `DeBERTa-v3-NLI`,
     `DeBERTa-v3-SQuAD2`, `GLiNER-medium`, and `Qwen2.5-1.5B` GGUF.
 - **Google Standards, MISRA Safety & Benchmarks:** Mandatory Google Go/C++
-  Standards (`-fno-exceptions`, `-fno-rtti`), MISRA C++:2023 compliance,
-  Google Benchmark gates (`0 allocs/op` hot paths), and ultra-low-latency
-  cache-aligned/SIMD/pinned-CUDA design.
+  Standards (`-fno-exceptions`, `-fno-rtti`), Google Abseil (`abseil-cpp`:
+  `absl::StatusOr<T>`, `absl::Mutex` + Clang `-Wthread-safety` lock proofs,
+  cache-local containers), MISRA C++:2023 compliance, Google Benchmark gates
+  (`0 allocs/op` hot paths), and ultra-low-latency cache-aligned/SIMD /
+  pinned-CUDA design.
 - **Database & Knowledge Graph:** Demand-started portable Windows
   `PostgreSQL 19 + Apache AGE + pgvector` (`halfvec(1024)`), tuned for 8 GB
   RAM (`shared_buffers = 256MB`) behind `mod_graph/ports.GraphPort`.
@@ -113,8 +119,9 @@ repository. Every agent MUST read and obey these rules without exception.
   - Max **60 physical lines** per function or method.
   - Encoding: **UTF-8 without BOM**, Unix **`LF` (`\n`)** line endings only.
 - **Zero Bypass Law:** Inline suppressions (`//nolint`, `NOLINT`,
-  `NOLINTNEXTLINE`, `#pragma warning(suppress`, `eslint-disable`,
-  `@ts-ignore`, `@ts-expect-error`) and `--no-verify` are forbidden.
+  `NOLINTNEXTLINE`, `#pragma warning(suppress`, `no_sanitize`,
+  `@SuppressLint`, `eslint-disable`, `@ts-ignore`, `@ts-expect-error`) and
+  `--no-verify` are forbidden.
 
 ## 6. Strict Modular Monolith Boundaries
 
