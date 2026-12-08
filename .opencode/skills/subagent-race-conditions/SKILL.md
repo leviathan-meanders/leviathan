@@ -37,17 +37,14 @@ Block the commit (`"verdict": "BLOCK"`) if ANY race or lock hazard exists:
 2. **Go 1.24+, Gin, Embedded NATS JetStream & Temporal Concurrency:**
    - Audit goroutine lifecycles (`errgroup.Group` + `ctx.Done()`), channel
      close ownership (single sender closes), concurrent map/slice mutations,
-     and Gin SSE subscriber fan-out under `go test -race`.
+     hook/mod registry hot-reload locks, and Gin SSE fan-out under `-race`.
    - Ensure Temporal workflow definitions are 100% deterministic (zero raw
      goroutines, `time.Now()`, or `sync.Mutex` inside workflow code) and
      handle concurrent Pause/Resume/Repair signals without lost updates.
-   - Verify NATS JetStream consumers tolerate out-of-order or duplicate
-     redeliveries safely without state corruption.
-3. **PostgreSQL 19, Slot Leases & Monotonic Fencing Tokens:**
-   - Require monotonic `fencing_token` checks and row-level locking
-     (`FOR UPDATE SKIP LOCKED` or optimistic version guards) on all job
-     checkpoints and MCP topic-slot leases so delayed/zombie workers cannot
-     clobber state claimed by a newer worker or user Pause/Repair action.
+3. **PostgreSQL 19, Model Unloads, Slot Leases & Fencing Tokens:**
+   - Require monotonic `fencing_token` checks and row-level locking on job
+     checkpoints, MCP topic-slot leases, and active `mmap`/VRAM model leases
+     so deleting or swapping a model never races an active inference job.
 
 ## 3. Required JSON Verdict Output (Stdout Only)
 

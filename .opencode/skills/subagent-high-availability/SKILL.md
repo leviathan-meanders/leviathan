@@ -21,33 +21,30 @@ description: >-
 
 Block the commit (`"verdict": "BLOCK"`) if ANY resilience guarantee is missing:
 
-1. **Zero-Crash `>= 99.9%` Availability & Fault Isolation:**
-   - No single job failure, malformed CMS payload, transient DB/NATS drop, or
-     CUDA OOM may crash `leviathan.exe` or freeze the Angular 22 UI.
+1. **Zero-Crash `>= 99.9%` Availability & Mod/Model Fault Isolation:**
+   - No job failure, faulty user/agent mod hook, model hot-swap, malformed CMS
+     payload, transient DB/NATS drop, or CUDA OOM may crash `leviathan.exe`
+     or freeze the Angular 22 UI.
    - Enforce fault-containment boundaries on Gin handlers, Wails RPCs, MCP
-     tools, and Temporal activities; propagate C++23 failures via
-     `absl::StatusOr<T>` (zero `abort()`/`terminate()`), and supervise
-     `leviathan-engine.exe` with transparent crash restart and lease recovery.
-   - Require bounded timeouts, circuit breakers, and jittered exponential
-     backoff on WordPress, XenForo, Windsor, and DataForSEO connectors.
+     tools, Mod/Hook callbacks, and Temporal activities; propagate C++23
+     errors via `absl::StatusOr<T>` (`0` `abort()`/`terminate()`).
+   - Require bounded timeouts, circuit breakers, and jittered backoff on
+     WordPress, XenForo, Windsor, DataForSEO, and model-download requests.
 2. **Idempotence Everywhere & Fine-Grained Checkpointing:**
-   - Every database write, NATS handler, Temporal activity, and C++ compute
-     batch must be strictly idempotent (`idempotency_key` + `fencing_token`)
-     so executing a step 1 time or 10 times yields identical state.
+   - Every DB write, NATS handler, Temporal activity, model swap/delete, and
+     C++ compute batch must be strictly idempotent (`idempotency_key` +
+     `fencing_token`) so running 1 or 10 times produces identical state.
    - Persist atomic `shell.job_checkpoints` (`cursor`, `items_done`,
-     `items_total`, `remaining_work_digest`) after every bounded work chunk.
+     `items_total`, `remaining_work_digest`) after every bounded chunk.
 3. **Graceful Pause/Resume, Startup Auto-Resume & Deadlock Auto-Repair:**
-   - Every job must know exact completed vs. remaining work, honor live UI
-     **Pause**, **Resume**, and **Repair** commands, and **auto-resume**
-     interrupted `RUNNING` / `CHECKPOINTED` jobs cleanly on app startup.
-   - Verify the **Watchdog Deadlock & Stuck-Job Healer** detects missed
-     heartbeats, PG lock waits, expired slot leases, and hung GPU leases,
-     fences stale workers, rolls back partial chunks, and self-repairs.
+   - Every job must track exact completed vs. remaining work, honor live UI
+     **Pause**, **Resume**, and **Repair** actions, and **auto-resume**
+     interrupted `RUNNING` / `CHECKPOINTED` jobs cleanly on startup.
+   - Verify the **Watchdog Deadlock & Stuck-Job Healer** fences hung workers,
+     releases orphaned locks/VRAM leases, and self-repairs stalled jobs.
 4. **Chaos Testing Proof:**
-   - Stateful workflows, connectors, IPC pipes, and checkpoints must include
-     deterministic offline chaos tests (mid-batch kill, network/DB drop, VRAM
-     exhaustion, duplicate events, stuck lock timeout) proving `0` crashes,
-     `0` data loss, and `100%` eventual completion.
+   - Stateful workflows, mods, model swaps, IPC pipes, and checkpoints must
+     carry offline chaos tests proving `0` crashes and `0` data loss.
 
 ## 3. Required JSON Verdict Output (Stdout Only)
 
