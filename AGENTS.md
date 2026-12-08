@@ -80,6 +80,10 @@ repository. Every agent MUST read and obey these rules without exception.
   - Standardizes on **1024-d** models (`Qwen3-Embedding-0.6B`,
     `Qwen3-Reranker-0.6B`, `BGE-M3`) plus `DeBERTa-v3-NLI`,
     `DeBERTa-v3-SQuAD2`, `GLiNER-medium`, and `Qwen2.5-1.5B` GGUF.
+- **Google Standards, MISRA Safety & Benchmarks:** Mandatory Google Go/C++
+  Standards (`-fno-exceptions`, `-fno-rtti`), MISRA C++:2023 compliance,
+  Google Benchmark gates (`0 allocs/op` hot paths), and ultra-low-latency
+  cache-aligned/SIMD/pinned-CUDA design.
 - **Database & Knowledge Graph:** Demand-started portable Windows
   `PostgreSQL 19 + Apache AGE + pgvector` (`halfvec(1024)`), tuned for 8 GB
   RAM (`shared_buffers = 256MB`) behind `mod_graph/ports.GraphPort`.
@@ -95,6 +99,11 @@ repository. Every agent MUST read and obey these rules without exception.
     `BELOW_NORMAL_PRIORITY_CLASS` (`0%` CPU/RAM/VRAM when closed).
   - Jail all Go, Angular, and CMake/Ninja caches inside `./.cache/` with
     **7-day auto-pruning** and a hard **< 2 GB** ceiling.
+- **OBS Studio & DAW Coexistence:** Wails window configured for instant OBS
+  Window Capture discovery (`ContentProtectionEnabled: false`, Streamer
+  Privacy Mode) plus dynamic `obs64.exe` / `FL64.exe` VRAM (`>= 1500 MB` OBS
+  reserve), `< 2 ms` CUDA kernel slicing, and CPU thread headroom so OBS
+  never drops 60fps frames and DAWs never crackle.
 
 ## 5. Strict Code Geometry & Zero-Suppression Rules
 
@@ -123,6 +132,10 @@ repository. Every agent MUST read and obey these rules without exception.
 ### Builder Skills (Must Load Before Writing Specs or Code)
 - `.opencode/skills/strict-language-rules/SKILL.md`
 - `.opencode/skills/strict-modular-monolith/SKILL.md`
+- `.opencode/skills/google-standards/SKILL.md`
+- `.opencode/skills/misra-safety-rules/SKILL.md`
+- `.opencode/skills/google-benchmark/SKILL.md`
+- `.opencode/skills/ultra-low-latency/SKILL.md`
 
 ### Independent Subagent Jury Skills (Executed Only by Isolated Subagents)
 1. `.opencode/skills/subagent-code-quality/SKILL.md`
