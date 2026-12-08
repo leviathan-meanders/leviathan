@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+set -eu
+
+if command -v powershell.exe >/dev/null 2>&1; then
+  ps_bin="powershell.exe"
+elif command -v pwsh >/dev/null 2>&1; then
+  ps_bin="pwsh"
+else
+  echo "[leviathan-gate] Commit blocked: PowerShell not found." >&2
+  exit 1
+fi
+
+echo "[leviathan-gate] Pruning >7-day / >1.8GB caches..."
+"$ps_bin" -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+  -File "./scripts/gate/prune-cache.ps1" -CacheDir "./.cache"
+
+echo "[leviathan-gate] Checking geometry, skills.lock, and spec-first..."
+"$ps_bin" -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+  -File "./scripts/gate/check-geometry.ps1" \
+  -RepoRoot "." -VaultDir "../leviathan-vault"
+
+echo "[leviathan-gate] Verifying 18-skill DPAPI receipt (staged)..."
+"$ps_bin" -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+  -File "./scripts/gate/verify-receipt.ps1" \
+  -RepoRoot "." -VaultDir "../leviathan-vault" -Target "staged"

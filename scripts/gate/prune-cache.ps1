@@ -9,6 +9,12 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# Explicit inbox Utility import: module auto-discovery breaks when a
+# PowerShell 7 install shadows the v1.0 path (e.g. under Git sh).
+$utilRoot = Join-Path $env:SystemRoot 'system32\WindowsPowerShell\v1.0'
+$utilMod = Join-Path $utilRoot 'Modules\Microsoft.PowerShell.Utility'
+Import-Module (Join-Path $utilMod 'Microsoft.PowerShell.Utility.psd1')
+
 function Invoke-CachePrune {
   param(
     [string]$Dir,
