@@ -1,5 +1,5 @@
 # Copy to portable.toml for local runs (gitignored).
-# Keeps user data, models, and keys outside the app folder.
+# Scoped for 8 GB system RAM machines + 6 GB CUDA GPUs.
 
 [paths]
 vault_dir = "../leviathan-vault"
@@ -10,6 +10,13 @@ retention_days = 7
 max_megabytes = 1800
 target_megabytes = 1400
 
-[hardware]
-max_vram_megabytes = 3800
-worker_priority = "below_normal"
+[compute]
+cpu_threads = 0 # 0 = use 100% of logical CPU cores by default
+worker_priority = "below_normal" # DAW/audio-safe preemption
+system_ram_target_mb = 8192
+go_mem_limit_mb = 420
+nats_jetstream_max_mem_mb = 64
+temporal_mem_limit_mb = 180
+pg_shared_buffers_mb = 256
+cpp_host_arena_mb = 480
+cuda_max_vram_mb = 3800

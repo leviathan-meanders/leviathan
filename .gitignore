@@ -1,9 +1,10 @@
-# Unified 7-day auto-pruned tool cache (< 2 GB ceiling)
+# Unified 7-day auto-pruned tool & CMake/Ninja cache (< 2 GB ceiling)
 .cache/
 
-# Bundled portable runtimes (downloaded out-of-band)
+# Bundled portable native runtimes (downloaded out-of-band)
 runtime/pgsql/
-runtime/python/
+runtime/temporal/
+runtime/native/
 
 # External permanent vault (must sit outside repo)
 leviathan-vault/
@@ -16,27 +17,32 @@ portable.toml
 *.key
 *.pem
 
-# Compiled binaries and build artifacts
+# Compiled Go, C++23, CUDA, and Angular build artifacts
 *.exe
 *.dll
+*.lib
+*.exp
+*.pdb
+*.obj
+*.o
+*.a
 *.so
 *.dylib
-build/bin/
+build/
+cmake-build-*/
 dist/
 out/
 node_modules/
 .angular/
-__pycache__/
-*.pyc
-.venv/
 coverage.out
 coverage/
 .stryker-tmp/
 
-# Model weights and databases (external vault only)
+# Model weights, JetStream, Temporal, and PG19 data (vault only)
 *.onnx
 *.gguf
 *.db
 *.sqlite
 *.sqlite3
 pgdata/
+jetstream/

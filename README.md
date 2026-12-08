@@ -6,40 +6,55 @@ server mode. No installer, no background service, no sign-up.
 
 ## What it is
 
-A strict modular monolith:
+A strict modular monolith built for 8 GB RAM machines:
 
-- **Go + Wails** desktop shell (portable `.exe`, zero install)
-- **Angular 22** front end
-- Portable **PostgreSQL 19 + Apache AGE + pgvector** data engine
-- Stateless **Python** ML worker for scoring and checks
+- **Desktop, API & MCP Host:** native Windows `Go 1.24+`
+  (`Wails` + Edge WebView2, in-memory **Gin** HTTP/SSE router,
+  headless `stdio` MCP server). Zero Python anywhere.
+- **Native Compute Engine:** multicore `C++23` + `CUDA`
+  (`engine_cpp/`) — 12-family SEO/patent checks, snippet parsers,
+  HDBSCAN/BERTopic, bandits, native TPE tuning, NSGA-II, plus
+  custom kernels (1024-d ColBERTv2 MaxSim, CSR PageRank,
+  Residual MLP). All CPU cores by default, async CUDA streams.
+- **Messaging & Workflows:** embedded **NATS JetStream**
+  (`<= 64 MB` RAM) for module events and GPU work queues;
+  demand-started single-binary **Temporal** for durable sagas.
+- **Dashboard:** `Angular 22` (zoneless Signals, `OnPush`,
+  strict TypeScript), Material 3 Expressive,
+  Kraken x BBC GEL x GOV.UK design, Apache ECharts,
+  plain-English tooltips on 100% of controls.
+- **Database & Knowledge Graph:** demand-started portable
+  `PostgreSQL 19 + Apache AGE + pgvector` (`halfvec(1024)`),
+  tuned for 8 GB RAM (`shared_buffers = 256MB`).
 
-One codebase, one binary family, every module behind a reviewed
-interface. If a module cannot prove its contract, it does not ship.
+## Connectors & Outputs
+
+Simultaneous read-only **WordPress (REST API v2) + XenForo 2.x
+(REST API)** workspaces with equal ranking eligibility, shared
+1024-d index, and dual exporters (WordPress Gutenberg/HTML and
+XenForo BBCode). Connectors and app code never write to remote
+sites — publishing stays a human copy-paste step.
 
 ## Portable split-folder design
 
-- `./` — the replaceable app engine (this repository)
-- `../leviathan-vault/` — permanent user data, model weights, and
-  keys (lives outside Git, never deleted on update)
-
-Copy `portable.toml.example` to `portable.toml` for local runs.
-When Leviathan is closed it holds **0% idle background
-CPU/RAM/VRAM**: no services, no tray agents, no schedulers.
+- `./` — replaceable app engine, sources, configs, runtimes.
+- `../leviathan-vault/` — permanent data, models, keys, secrets
+  (outside Git, never deleted on update).
+- `./.cache/` — all tool caches, 7-day auto-pruned, hard
+  `< 2 GB` ceiling.
+- `0%` idle background CPU/RAM/VRAM when closed.
 
 ## Spec-first workflow
 
-Every feature travels the same road:
-
-`AGENTS.md` + strict coding and subagent review skills
--> researched specs
--> modular code
--> hard-blocking quality gates
-
-Gates measure; reviewers judge. Nothing merges on vibes.
+`AGENTS.md` + builder skills + 8-jury subagent reviewers
+-> researched specs (`specs/01`–`specs/09`)
+-> clean-room modular code
+-> hard-blocking gates (`100%` tests, `>= 95%`
+coverage + mutation, CDP E2E, DPAPI-signed receipts).
 
 ## GitHub sync
 
-Every local commit auto-pushes `main` (plus tags) to GitHub.
+Every commit auto-pushes `main` (plus tags) to GitHub.
 Cut a release with `scripts/release.ps1 -Version 1.2.3` and the
 `release` workflow publishes the GitHub Release with generated
 notes automatically.
