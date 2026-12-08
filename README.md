@@ -35,6 +35,10 @@ Simultaneous read-only **WordPress (REST API v2) + XenForo 2.x
 XenForo BBCode). Connectors and app code never write to remote
 sites — publishing stays a human copy-paste step.
 
+Telemetry connectors: **Google Search Console**, **Bing Webmaster**,
+**GA4**, **DataForSEO SERP**, and **Windsor.ai** unified marketing
+data, all resolved from the workspace connector registry.
+
 ## Portable split-folder design
 
 - `./` — replaceable app engine, sources, configs, runtimes.
@@ -46,8 +50,8 @@ sites — publishing stays a human copy-paste step.
 
 ## Spec-first workflow
 
-`AGENTS.md` + builder skills + 8-jury subagent reviewers
--> researched specs (`specs/01`–`specs/09`)
+`AGENTS.md` + 6 builder skills + 12 subagent reviewers
+-> researched specs (`specs/00`–`specs/11`)
 -> clean-room modular code
 -> hard-blocking gates (`100%` tests, `>= 95%`
 coverage + mutation, CDP E2E, DPAPI-signed receipts).

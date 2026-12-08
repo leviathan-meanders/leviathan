@@ -20,3 +20,6 @@ temporal_mem_limit_mb = 180
 pg_shared_buffers_mb = 256
 cpp_host_arena_mb = 480
 cuda_max_vram_mb = 3800
+
+# Connector profiles (including Windsor.ai) live in the vault registry;
+# this file holds only portable engine and cache settings.

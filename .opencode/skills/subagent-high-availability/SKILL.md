@@ -29,13 +29,13 @@ Block the commit (`"verdict": "BLOCK"`) if ANY resilience guarantee is missing:
      tools, Mod/Hook callbacks, and Temporal activities; propagate C++23
      errors via `absl::StatusOr<T>` (`0` `abort()`/`terminate()`).
    - Require bounded timeouts, circuit breakers, and jittered backoff on
-     WordPress, XenForo, Windsor, DataForSEO, and model-download requests.
+     WordPress, XenForo, Windsor.ai, DataForSEO, and model-download requests.
 2. **Idempotence Everywhere & Fine-Grained Checkpointing:**
    - Every DB write, NATS handler, Temporal activity, model swap/delete, and
      C++ compute batch must be strictly idempotent (`idempotency_key` +
      `fencing_token`) so running 1 or 10 times produces identical state.
-   - Persist atomic `shell.job_checkpoints` (`cursor`, `items_done`,
-     `items_total`, `remaining_work_digest`) after every bounded chunk.
+   - Persist atomic `shell.job_checkpoints` via `mod_shell/ports`
+     (`cursor`, `items_done`, `items_total`, `remaining_work_digest`).
 3. **Graceful Pause/Resume, Startup Auto-Resume & Deadlock Auto-Repair:**
    - Every job must track exact completed vs. remaining work, honor live UI
      **Pause**, **Resume**, and **Repair** actions, and **auto-resume**

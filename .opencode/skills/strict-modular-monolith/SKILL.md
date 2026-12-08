@@ -25,7 +25,7 @@ seven strictly isolated domain modules under `modules/`:
 | `mod_discover` | `discover` | BERTopic, HDBSCAN, Contextual Bandits |
 | `mod_gate` | `gate` | 12-family checks, snippet QA, dual CMS exporters |
 | `mod_learn` | `learn` | 0-100 XGBoost, native C++ TPE, MLP, NSGA-II |
-| `mod_telemetry` | `telemetry` | GSC, Bing, GA4, and SERP snapshot sync |
+| `mod_telemetry` | `telemetry` | GSC, Bing, GA4, Windsor.ai, SERP sync |
 
 ## 2. Package Encapsulation, Gin, NATS JetStream & Temporal Boundaries
 
