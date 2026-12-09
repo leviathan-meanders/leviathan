@@ -178,3 +178,17 @@ repository. Every agent MUST read and obey these rules without exception.
   - The remaining 8 jurors run in the next waves after the first 4 return,
     keeping total reviewer concurrency at 4 and protecting the OBS/DAW
     CPU and VRAM reserve.
+
+## 8. Plain and Simple English Communication
+
+- Every agent reply, status update, plan, and explanation to the user MUST
+  be written in plain, simple English that a non-specialist can read once
+  and understand.
+- All examples MUST also use simple, basic English with short, everyday
+  words. Avoid idioms, slang, jargon, and long nested sentences.
+- Explain a technical term in simple words the first time it appears, and
+  keep exact rule IDs, file paths, commands, and commit messages unchanged.
+- Prefer this: "The job stopped because the disk was full."
+- Not this: "The process aborted due to ENOSPC saturation."
+- Prefer short sentences and one idea per sentence. When a step has more
+  than one part, use a short numbered list.
