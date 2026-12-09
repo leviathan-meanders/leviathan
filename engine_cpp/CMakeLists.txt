@@ -10,6 +10,7 @@ add_library(leviathan_engine STATIC
   src/simhash.cpp
   src/bm25f.cpp
   src/pagerank.cpp
+  src/cosine.cpp
 )
 
 target_include_directories(leviathan_engine PUBLIC src)
