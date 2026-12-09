@@ -1,4 +1,4 @@
-// Command leviathan-gate verifies 19/19 skills.lock integrity.
+// Command leviathan-gate verifies lock and geometry.
 package main
 
 import (
@@ -9,10 +9,10 @@ import (
 )
 
 func run(repo string, vault string) error {
-	if err := gate.VerifySkillsLock(repo, vault, 19); err != nil {
+	if err := gate.CheckRepo(repo, vault, 19); err != nil {
 		return err
 	}
-	fmt.Println("skills.lock 19/19 ok")
+	fmt.Println("gate ok 19/19 lock geometry clean")
 	return nil
 }
 
