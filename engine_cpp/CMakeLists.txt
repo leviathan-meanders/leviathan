@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(leviathan_engine STATIC
   src/version.cpp
+  src/simhash.cpp
 )
 
 target_include_directories(leviathan_engine PUBLIC src)
