@@ -12,6 +12,7 @@ add_library(leviathan_engine STATIC
   src/pagerank.cpp
   src/cosine.cpp
   src/colbert.cpp
+  src/tfidf.cpp
 )
 
 target_include_directories(leviathan_engine PUBLIC src)
