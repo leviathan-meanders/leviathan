@@ -1,9 +1,14 @@
 # Copy to portable.toml for local runs (gitignored).
-# Scoped for 8 GB system RAM machines + 6 GB CUDA GPUs.
+# Scoped for 16 GB Windows 11 PCs (<= 8 GB app cap) + 6 GB CUDA GPUs.
 
 [paths]
 vault_dir = "../leviathan-vault"
 cache_dir = "./.cache"
+
+[server]
+loopback_host = "127.0.0.1"
+loopback_port = 7777
+idle_auto_exit_minutes = 15
 
 [cache]
 retention_days = 7
@@ -11,15 +16,16 @@ max_megabytes = 1800
 target_megabytes = 1400
 
 [compute]
-cpu_threads = 0 # 0 = use 100% of logical CPU cores by default
-worker_priority = "below_normal" # DAW/audio-safe preemption
-system_ram_target_mb = 8192
-go_mem_limit_mb = 420
-nats_jetstream_max_mem_mb = 64
-temporal_mem_limit_mb = 180
-pg_shared_buffers_mb = 256
-cpp_host_arena_mb = 480
+cpu_threads = 0
+daw_obs_thread_reserve = 2
+worker_priority = "below_normal"
+job_object_max_ram_mb = 8192
+go_mem_limit_mb = 512
+nats_jetstream_max_mem_mb = 128
+temporal_mem_limit_mb = 256
+pg_max_ram_mb = 768
+pg_shared_buffers_mb = 384
+cpp_lsi_host_arena_mb = 2560
 cuda_max_vram_mb = 3800
-
-# Connector profiles (including Windsor.ai) live in the vault registry;
-# this file holds only portable engine and cache settings.
+obs_vram_reserve_mb = 1500
+percolator_poll_sec = 20
