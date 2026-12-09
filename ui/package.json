@@ -1,0 +1,20 @@
+{
+  "name": "leviathan-console",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "ng build --configuration=production",
+    "test": "ng test --watch=false"
+  },
+  "dependencies": {
+    "@angular/cdk": "^22.0.0",
+    "@angular/core": "^22.0.0",
+    "@angular/router": "^22.0.0",
+    "@ngrx/signals": "^22.0.0",
+    "echarts": "^5.5.0"
+  },
+  "devDependencies": {
+    "typescript": "~5.6.0"
+  }
+}
