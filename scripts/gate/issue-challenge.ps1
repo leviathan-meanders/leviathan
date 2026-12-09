@@ -81,6 +81,59 @@ function Get-RequiredSkillLists {
   }
 }
 
+function Write-PrescanJson {
+  param([string]$Root, [string]$Tree, [string[]]$Files,
+    [string]$LockSha, [string]$RevDir)
+  $blobs = @{}
+  foreach ($row in @(git -C $Root ls-tree -r $Tree)) {
+    if ($row -match '^(\d+) (\w+) ([0-9a-f]{64})\t(.+)$') {
+      $blobs[$Matches[4]] = $Matches[3].ToLowerInvariant()
+    }
+  }
+  $items = @()
+  foreach ($f in $Files) {
+    $blob = $blobs[$f]
+    if ([string]::IsNullOrEmpty($blob)) {
+      throw "Prescan cannot find staged file: $f"
+    }
+    $sizeText = (git -C $Root cat-file -s $blob).Trim()
+    $size = [int64]$sizeText
+    $lines = 0
+    $maxLen = 0
+    if ($size -gt 0 -and $size -le 524288) {
+      $text = @(git -C $Root cat-file -p $blob)
+      $lines = $text.Count
+      foreach ($ln in $text) {
+        if ($ln.Length -gt $maxLen) {
+          $maxLen = $ln.Length
+        }
+      }
+    }
+    $items += [ordered]@{
+      path = $f
+      blob_sha256 = $blob
+      size = $size
+      lines = $lines
+      max_line_len = $maxLen
+    }
+  }
+  $doc = [ordered]@{
+    schema_version = '1.0'
+    tree_sha256 = $Tree
+    skills_lock_sha256 = $LockSha
+    issued_utc = (Get-Date).ToUniversalTime().ToString('o')
+    files = @($items)
+  }
+  $json = ($doc | ConvertTo-Json -Depth 6) -replace "`r`n", "`n"
+  if (-not $json.EndsWith("`n")) {
+    $json += "`n"
+  }
+  $outPath = Join-Path $RevDir 'prescan.json'
+  $utf8 = [System.Text.UTF8Encoding]::new($false)
+  [System.IO.File]::WriteAllBytes($outPath, $utf8.GetBytes($json))
+  Write-Host "PRESCAN_FILE=$outPath"
+}
+
 function Invoke-IssueChallenge {
   param([string]$Root, [string]$Vault, [string]$Mode, [string]$GateDir)
   $cacheDir = Join-Path $Root '.cache'
@@ -130,6 +183,8 @@ function Invoke-IssueChallenge {
   [System.IO.File]::WriteAllBytes($outPath, $utf8.GetBytes($json))
   Write-Host "CHALLENGE_TREE=$t"
   Write-Host "CHALLENGE_FILE=$outPath"
+  Write-PrescanJson -Root $Root -Tree $t -Files @($info.Files) `
+    -LockSha $lockSha -RevDir $revDir
 }
 
 Invoke-IssueChallenge `
